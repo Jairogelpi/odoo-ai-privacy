@@ -14,11 +14,11 @@ class MailThreadPrivacy(models.AbstractModel):
         if not raw:
             return raw
         turn, _ = get_or_create_turn(self.env)
-        return turn.scrub_text(self.env, raw)
+        return turn.scrub_text(self.env, raw, about=self)
 
     def _ai_serialize_messages_data(self):
         raw = super()._ai_serialize_messages_data()
         if not raw:
             return raw
         turn, _ = get_or_create_turn(self.env)
-        return turn.scrub_text(self.env, raw)
+        return turn.scrub_text(self.env, raw, about=self)

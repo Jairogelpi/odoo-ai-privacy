@@ -8,7 +8,10 @@ from contextlib import contextmanager
 import re
 import threading
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
+
+from odoo.addons.ai_privacy_guard.tools.token_vault import _suffix
 
 CONTEXT_SOURCE_AI = "odoo_ai"
 CONTEXT_SOURCE_MCP = "odoo_mcp"
@@ -38,12 +41,19 @@ def _ram_set(dbname: str, scope_key: str, session_key: str) -> None:
             _RAM_SESSION_KEYS.popitem(last=False)
 
 
-def _split_preserving_tokens(text: str) -> tuple[list[str], list[str]]:
-    """Split text into alternating literal segments and already-issued tokens."""
+def _split_preserving_tokens(
+    text: str, issued: set[str]
+) -> tuple[list[str], list[str]]:
+    """Split text into alternating literal segments and already-issued tokens.
+
+    What only looks like a token stays in the segments, to be neutralized.
+    """
     segments: list[str] = []
     tokens: list[str] = []
     last = 0
     for match in _TOKEN_RE.finditer(text):
+        if match.group(0) not in issued:
+            continue
         segments.append(text[last : match.start()])
         tokens.append(match.group(0))
         last = match.end()
@@ -79,7 +89,30 @@ class TurnState:
             return False
         Session = env["ai.privacy.session"]
         digest = Session._hash_key(self.session_key)
-        return bool(Session.sudo().search_count([("key_digest", "=", digest)]))
+        # An expired session is kept until the next cleanup, but not readable.
+        # Nor is that of another user of the same conversation.
+        return bool(
+            Session.sudo().search_count(
+                [
+                    ("key_digest", "=", digest),
+                    ("user_id", "=", env.uid),
+                    ("expire_at", ">", fields.Datetime.now()),
+                ],
+                limit=1,
+            )
+        )
+
+    def issued_tokens(self, env) -> set[str]:
+        """Return every token the AI may have received in this session."""
+        tokens = {"[REDACTED]"}
+        if not self._session_alive(env):
+            return tokens
+        data = env["ai.privacy.session"]._read_session(self.session_key)
+        for token_id, entry in (data.get("tokens") or {}).items():
+            for position in range(len(entry.get("values") or ())):
+                suffix = f"_{_suffix(position)}" if position else ""
+                tokens.add(f"[{token_id}{suffix}]")
+        return tokens
 
     def ensure_session(self, env) -> str:
         """Create (or recreate if expired/rolled back) an encrypted vault."""
@@ -93,24 +126,29 @@ class TurnState:
             )
         return self.session_key
 
-    def scrub_texts(self, env, texts: list[str]) -> list[SanitizedStr]:
-        """Scrub a batch of outbound strings while preserving existing tokens."""
+    def scrub_texts(self, env, texts: list[str], about=None) -> list[SanitizedStr]:
+        """Scrub a batch of outbound strings while preserving existing tokens.
+
+        :param about: the records whose raw emails, notes... the texts are. Nothing
+            in them can be a token yet, whatever it looks like.
+        """
         result: list[SanitizedStr | None] = [None] * len(texts)
         pending_parts: list[tuple[int, list[str], list[str]]] = []
         flat_segments: list[str] = []
+        issued = self.issued_tokens(env) if about is None else set()
 
         for idx, text in enumerate(texts):
             if not text or isinstance(text, SanitizedStr):
                 result[idx] = SanitizedStr(text or "")
                 continue
-            segments, tokens = _split_preserving_tokens(text)
+            segments, tokens = _split_preserving_tokens(text, issued)
             pending_parts.append((idx, segments, tokens))
             flat_segments.extend(seg for seg in segments if seg)
 
         if flat_segments:
             key = self.ensure_session(env)
             scrubbed_flat = env["ai.privacy.engine"]._odoo_ai_sanitize_texts_batch(
-                flat_segments, key, self.context_source
+                flat_segments, key, self.context_source, about=about
             )
             flat_iter = iter(scrubbed_flat)
             for idx, segments, tokens in pending_parts:
@@ -121,10 +159,10 @@ class TurnState:
 
         return [r if r is not None else SanitizedStr("") for r in result]
 
-    def scrub_text(self, env, text: str) -> SanitizedStr:
+    def scrub_text(self, env, text: str, about=None) -> SanitizedStr:
         if not text or isinstance(text, SanitizedStr):
             return SanitizedStr(text or "")
-        return self.scrub_texts(env, [text])[0]
+        return self.scrub_texts(env, [text], about=about)[0]
 
     def restore_text(self, env, text: str) -> str:
         if not text or not isinstance(text, str) or not self._session_alive(env):
