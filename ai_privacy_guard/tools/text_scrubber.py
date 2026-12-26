@@ -11,6 +11,7 @@ from itertools import pairwise
 from operator import itemgetter
 
 from .entities import name_parts
+from .figures import find_figures
 from .folding import fold_key, fold_with_positions
 from .token_vault import TOKEN_LIKE_PATTERN
 
@@ -232,12 +233,14 @@ class TextScrubber:
 
     :param detect: function that yields the ``(start, end, kind)`` of other
         personal data in a text
+    :param figures: what replaces each amount or date, by its key
     """
 
-    def __init__(self, vault, placeholder, detect=None):
+    def __init__(self, vault, placeholder, detect=None, figures=None):
         self._vault = vault
         self._placeholder = placeholder
         self._detect = detect or (lambda _text: ())
+        self._figures = figures or {}
         self._values = ValueIndex({**vault.redacted, **vault.owners})
         self._no_values = ValueIndex(())
         redacted = [(None, key) for key, is_name in vault.redacted.items() if is_name]
@@ -255,9 +258,20 @@ class TextScrubber:
                 positions[end - 1] + 1,
                 self._known_replacement(key, settings),
             )
+        if settings.scan and self._figures:
+            self._add_figures(text, spans)
         if settings.scan and settings.extended:
             self._add_extended(text, folded, positions, spans, settings)
         return spans.apply()
+
+    def _add_figures(self, text, spans):
+        for start, end, keys in find_figures(text):
+            replacement = next(
+                (self._figures[key] for key in sorted(keys) if key in self._figures),
+                None,
+            )
+            if replacement is not None:
+                spans.add(start, end, lambda _original, value=replacement: value)
 
     def _add_extended(self, text, folded, positions, spans, settings):
         parts = [
