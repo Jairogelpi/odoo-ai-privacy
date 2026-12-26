@@ -8,9 +8,9 @@ from dataclasses import dataclass, field as dataclass_field, replace
 from odoo.api import Environment
 
 from .entities import extend_name, name_parts
-from .folding import fold_key
+from .folding import fold, fold_key
 from .policy_resolver import PolicyResolver
-from .text_scrubber import MIN_VALUE_LENGTH, TextScrubber, TextSettings
+from .text_scrubber import MIN_VALUE_LENGTH, WORD_RE, TextScrubber, TextSettings
 from .token_vault import TokenVault
 
 REDACTED = "[REDACTED]"
@@ -34,6 +34,11 @@ class SanitizeRun:
     text_slots: list = dataclass_field(default_factory=list)
     # ``(mapping, settings)`` of every mapping whose keys are text.
     key_slots: list = dataclass_field(default_factory=list)
+    # Contacts related to the records, only registered if a text names them.
+    people_ids: set = dataclass_field(default_factory=set)
+    # What to write instead of each protected amount or date. It is not kept in the
+    # session: an amount typed by the user, or already masked, must not change.
+    figures: dict = dataclass_field(default_factory=dict)
     _resolvers: dict = dataclass_field(default_factory=dict)
 
     @property
@@ -95,6 +100,14 @@ class SanitizeRun:
             is_own = self.settings.sources[0][:2] == (record._name, record.id)
             (own if is_own else related).add(token_id)
 
+    def remember_figures(self, keys, replacement):
+        """Remember what replaces an amount or a date in the texts of the call."""
+        for key in keys:
+            if replacement == REDACTED:
+                self.figures[key] = replacement
+            else:
+                self.figures.setdefault(key, replacement)
+
     def add_session_context(self):
         """Prefer the identities known so far over those found from now on."""
         known = self.vault.token_ids
@@ -103,6 +116,14 @@ class SanitizeRun:
             for container, key, settings in self.text_slots
         ]
         self.settings = TextSettings()
+
+    def scanned_words(self):
+        """Return the folded words of the texts where known values are replaced."""
+        texts = {slot[key] for slot, key, settings in self.text_slots if settings.scan}
+        for mapping, settings in self.key_slots:
+            if settings.scan:
+                texts.update(mapping)
+        return {word for text in texts for word in WORD_RE.findall(fold(text))}
 
     def extended_texts(self):
         """Return the texts, without repetitions, where entities are detected."""
@@ -167,7 +188,7 @@ class SanitizeRun:
         }
         self._issue_names(entities)
         scrubber = TextScrubber(
-            self.vault, REDACTED, lambda text: entities.get(text, ())
+            self.vault, REDACTED, lambda text: entities.get(text, ()), self.figures
         )
         for container, key, settings in self.text_slots:
             original = container[key]

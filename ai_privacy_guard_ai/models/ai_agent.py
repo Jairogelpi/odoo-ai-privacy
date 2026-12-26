@@ -1,6 +1,7 @@
 # Copyright 2026 jairogelpi
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0).
 
+import ast
 import json
 
 from odoo import api, fields, models
@@ -21,6 +22,20 @@ from ..tools.turn_session import (
     get_or_create_turn,
     privacy_turn,
 )
+
+
+def _parse_domain(domain):
+    """Read a domain written by the AI, as JSON or as Python."""
+    if not isinstance(domain, str):
+        return domain or []
+    if not domain.strip():
+        return []
+    for parse in (json.loads, ast.literal_eval):
+        try:
+            return parse(domain)
+        except (ValueError, SyntaxError):
+            continue
+    raise ValueError(f"Invalid domain: {domain}")
 
 
 def _format_agg_value(item, rule, scale_factor, turn, env):
@@ -192,6 +207,9 @@ class AiAgentPrivacy(models.Model):
         turn, _ = get_or_create_turn(self.env)
         key = turn.ensure_session(self.env)
         self._check_tool_model_allowed(model_name)
+        self.env["ai.privacy.engine"]._odoo_ai_check_query(
+            model_name, parsed_domain, order
+        )
         records = self.env[model_name].search(
             parsed_domain, offset=offset, limit=limit, order=order
         )
@@ -219,6 +237,9 @@ class AiAgentPrivacy(models.Model):
         agg_rules = self._validate_read_group_rules(
             resolver, model_name, groupby, aggregates
         )
+        engine = self.env["ai.privacy.engine"]
+        engine._odoo_ai_check_query(model_name, _parse_domain(domain), order, groupby)
+        engine._odoo_ai_check_query(model_name, _parse_domain(having))
         raw_groups = super()._ai_tool_read_group(
             model_name,
             domain,

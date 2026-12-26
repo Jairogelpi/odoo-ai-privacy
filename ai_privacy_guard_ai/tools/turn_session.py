@@ -133,8 +133,12 @@ class TurnState:
                 tokens.add(f"[{token_id}_{_suffix(pos)}]")
         return tokens
 
-    def scrub_texts(self, env, texts: list[str]) -> list[str]:
-        """Scrub a batch of strings in one engine pass, preserving issued tokens."""
+    def scrub_texts(self, env, texts: list[str], about=None) -> list[str]:
+        """Scrub a batch of strings in one engine pass, preserving issued tokens.
+
+        :param about: the records whose raw emails, notes... the texts are. Nothing
+            in them can be a token yet, whatever it looks like.
+        """
         if not texts:
             return []
         pending = _pending_indices(texts)
@@ -142,7 +146,8 @@ class TurnState:
             return [SanitizedStr(t) if isinstance(t, str) else t for t in texts]
 
         key = self.ensure_session(env)
-        token_re = _token_regex(self.issued_tokens(env))
+        issued = self.issued_tokens(env) if about is None else set()
+        token_re = _token_regex(issued)
         raw_segments: list[str] = []
         plans = {
             idx: _split_preserving_tokens(texts[idx], token_re, raw_segments)
@@ -150,7 +155,7 @@ class TurnState:
         }
         scrubbed_segments = (
             env["ai.privacy.engine"]._odoo_ai_sanitize_texts_batch(
-                raw_segments, key, context_source=CONTEXT_SOURCE
+                raw_segments, key, context_source=CONTEXT_SOURCE, about=about
             )
             if raw_segments
             else []
@@ -160,10 +165,10 @@ class TurnState:
             out[idx] = _rebuild_from_plan(plan, scrubbed_segments)
         return [SanitizedStr(t) if isinstance(t, str) else t for t in out]
 
-    def scrub_text(self, env, text):
+    def scrub_text(self, env, text, about=None):
         if not text or not isinstance(text, str) or isinstance(text, SanitizedStr):
             return text
-        return self.scrub_texts(env, [text])[0]
+        return self.scrub_texts(env, [text], about=about)[0]
 
     def restore_text(self, env, text):
         if not text or not isinstance(text, str) or not self._session_alive(env):

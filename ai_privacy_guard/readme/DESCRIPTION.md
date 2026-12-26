@@ -1,6 +1,6 @@
-Protect sensitive Odoo model fields before sending payloads to external AI/LLM providers or MCP servers.
+Use any AI with the data of Odoo without giving it personal data. The provider only receives tokens; the user reads the answer with the real values.
 
-Instead of fragile regex-only filters, **AI Privacy Guard** configures field-level policies directly on `ir.model.fields` and applies a provider-agnostic sanitization and restoration engine (`ai.privacy.engine`).
+You choose what to protect field by field, and **AI Privacy Guard** also looks for those values inside emails and notes. It works with any AI provider or MCP server.
 
 ### Key capabilities
 
@@ -17,9 +17,9 @@ Instead of fragile regex-only filters, **AI Privacy Guard** configures field-lev
 * **Computed field protection**: fields computed from protected ones (`display_name`, `email_normalized`, `contact_address`...) inherit a rule, so they cannot be used as a bypass.
 * **Credential protection**: technical models made of secrets are refused, and fields named like credentials (`password`, `access_token`...) are blocked unless explicitly allowed.
 * **Multi-company**: each record follows the policy of its own company, not the one currently selected.
-* **Free-text scrubbing & token injection defense**: neutralizes literal token-like patterns in outbound text and optionally scrubs known sensitive values inside unmasked text/HTML fields.
+* **Free-text scrubbing & token injection defense**: the protected values (names, amounts, dates...) are also replaced inside emails, notes and any other unmasked text, and token-like patterns in it are neutralized. It can be disabled by policy.
 * **Extended detection**: partial names, typos, common nicknames, contacts mentioned anywhere, and well-formed emails, phones, IBANs, cards, IP addresses and Spanish VAT, social security and plate numbers of people who are not registered. Credentials and health data are found by the words around them, and a name that is detected once is found everywhere. Homonyms are told apart by context; when that is not possible, the token does not claim who it is.
-* **Exact restoration**: each way of writing a value has its own variant of the token (`[PARTNER_01]`, `[PARTNER_01_B]`), which restores to the very same text.
+* **Exact restoration**: each way of writing a value has its own variant of the token (`[PARTNER_01]`, `[PARTNER_01_B]`), which restores to that spelling. A name written in lower case comes back as it is registered.
 * **Encrypted multi-worker sessions**: reversible mappings are stored Fernet-encrypted in PostgreSQL (the key is derived from the session key, which is only stored hashed) with sliding TTL and per-user ownership checks.
 * **Access-checked restoration**: tokens are restored only when the calling user still passes record-level (`has_access('read')`) and field-level (`groups`) checks.
 * **Metadata-only audit log**: records operation counts, field names, and truncated session references without ever persisting cleartext sensitive values.

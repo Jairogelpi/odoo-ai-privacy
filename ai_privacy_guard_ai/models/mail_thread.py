@@ -24,12 +24,16 @@ class MailThreadPrivacyAI(models.AbstractModel):
     def _ai_serialize_activities_data(self):
         turn = self._ai_privacy_seed_thread()
         raw = super()._ai_serialize_activities_data()
-        return SanitizedStr(turn.scrub_text(self.env, raw)) if raw else raw
+        if not raw:
+            return raw
+        return SanitizedStr(turn.scrub_text(self.env, raw, about=self))
 
     def _ai_serialize_messages_data(self):
         turn = self._ai_privacy_seed_thread()
         raw = super()._ai_serialize_messages_data()
-        return SanitizedStr(turn.scrub_text(self.env, raw)) if raw else raw
+        if not raw:
+            return raw
+        return SanitizedStr(turn.scrub_text(self.env, raw, about=self))
 
     def _ai_initialise_context(
         self, caller_component, text_selection=None, front_end_info=None

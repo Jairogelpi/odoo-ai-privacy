@@ -28,9 +28,29 @@ sequenceDiagram
 | `tools/policy_resolver.py` | Which rule applies to a field, also through related and computed fields |
 | `tools/token_vault.py` | Tokens and their variants. It does not know how it is stored |
 | `tools/text_scrubber.py` | Replacement of values in text: exact, partial, nicknames, typos |
+| `tools/figures.py` | Amounts and dates in text, in any usual format, to compare them with the protected ones |
+| `tools/recommended_policies.py` | Policies loaded with one click |
 | `tools/entities.py`, `tools/context_entities.py` | Rules: identifiers, names, credentials, health |
 | `models/ai_privacy_session.py` | Encryption (Fernet), expiration and ownership of sessions |
+| `ai_privacy_guard_ai` | Applies the engine to each entry and exit of the native AI of Odoo Enterprise |
 | `ai_privacy_guard_ner` | Extends `_detect_entities_batch`; fails closed |
+
+## Free text
+
+What an email or a note may mention depends on what it is about. Before scrubbing a text, the
+engine registers the protected values of its *context*:
+
+1. The record itself, and the records it points to (the customer of an order).
+2. The document of a message or an attachment, and its relations.
+3. The people around them: recipients, attendees, followers, contacts of the company. They
+   are only registered if some text names them, not to fill the session with unrelated data.
+
+Only then are the texts scrubbed, all at once: a name found in one field is hidden in every
+other. Contacts mentioned out of that context are found by their whole name.
+
+Amounts and dates only last for that call, unlike names: they are not in the session. What
+the user types must reach the AI as it is, since it may be asked to save it, and a figure
+already masked must not be masked again.
 
 ## Decisions
 
