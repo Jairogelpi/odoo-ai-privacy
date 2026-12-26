@@ -108,8 +108,8 @@ class BaseModelPrivacy(models.AbstractModel):
             files_checksums=files_checksums,
         )
         new_parts = out_parts[start_parts:]
-        block_files = self.env["ir.config_parameter"].sudo().get_bool(
-            PARAM_BLOCK_FILES, True
+        block_files = (
+            self.env["ir.config_parameter"].sudo().get_bool(PARAM_BLOCK_FILES, True)
         )
         if block_files:
             kept_parts = [
@@ -146,7 +146,4 @@ class BaseModelPrivacy(models.AbstractModel):
             session_key=key,
             context_source=turn.context_source,
         )
-        return {
-            row["id"]: row.get("display_name", REDACTED)
-            for row in res["records"]
-        }
+        return {row["id"]: row.get("display_name", REDACTED) for row in res["records"]}

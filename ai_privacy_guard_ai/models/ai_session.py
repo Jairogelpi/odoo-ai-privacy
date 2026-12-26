@@ -44,9 +44,7 @@ def _schedule_custom_submission(session, cfg, payload, request_uuid, callback_ty
                 timeout=timeout,
             )
         except Exception:  # noqa: BLE001
-            _logger.exception(
-                "Custom AI provider request %s failed", request_uuid
-            )
+            _logger.exception("Custom AI provider request %s failed", request_uuid)
             result = False
 
         with Registry(dbname).cursor() as cr:
@@ -99,11 +97,7 @@ class AiSessionPrivacy(models.Model):
         **completion_options,
     ):
         with privacy_turn(self.env):
-            ctx = (
-                {"ai_privacy_agent_id": agent_id}
-                if agent_id
-                else {}
-            )
+            ctx = {"ai_privacy_agent_id": agent_id} if agent_id else {}
             return super(
                 AiSessionPrivacy, self.with_context(**ctx)
             )._get_direct_response(
@@ -229,9 +223,7 @@ class AiSessionPrivacy(models.Model):
             if isinstance(llm_result, dict) and isinstance(
                 llm_result.get("result"), dict
             ):
-                has_schema = bool(
-                    (self.sudo().request_payload or {}).get("schema")
-                )
+                has_schema = bool((self.sudo().request_payload or {}).get("schema"))
                 restored_result = dict(llm_result)
                 restored_result["result"] = restore_assistant_message(
                     self.env,

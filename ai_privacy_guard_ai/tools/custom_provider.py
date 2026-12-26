@@ -380,9 +380,7 @@ def request_custom_completion(
                 "schema": schema,
             },
         }
-    data = _http_post_json(
-        f"{cfg['url']}/chat/completions", headers, body, eff_timeout
-    )
+    data = _http_post_json(f"{cfg['url']}/chat/completions", headers, body, eff_timeout)
     return _parse_chat_completion_to_odoo20(data, model_id)
 
 
