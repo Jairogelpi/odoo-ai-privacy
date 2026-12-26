@@ -14,6 +14,7 @@ from .field_types import NUMERIC_TYPES
 # Plain text conversion turns these tags into characters that would split names.
 INLINE_TAG_RE = re.compile(r"</?(?:b|strong|i|em|u|s)(?:\s[^>]*)?/?>", re.IGNORECASE)
 
+
 def _convert_binary(value):
     if isinstance(value, (bytes, bytearray)):
         return value.decode("utf-8", errors="replace")

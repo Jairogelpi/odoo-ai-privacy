@@ -36,9 +36,7 @@ def _odoo20_completion(text):
 
 
 def _chat_ok(text):
-    return _http_ok(
-        {"choices": [{"message": {"role": "assistant", "content": text}}]}
-    )
+    return _http_ok({"choices": [{"message": {"role": "assistant", "content": text}}]})
 
 
 def _chat_tool_ok(name, call_id, args):

@@ -41,9 +41,7 @@ class AiPrivacyEngine(models.AbstractModel):
                 url,
                 [texts[position] for position in positions],
                 language=params.get_str(PARAM_LANGUAGE) or DEFAULT_LANGUAGE,
-                min_score=float(
-                    params.get_str(PARAM_MIN_SCORE) or DEFAULT_MIN_SCORE
-                ),
+                min_score=float(params.get_str(PARAM_MIN_SCORE) or DEFAULT_MIN_SCORE),
                 timeout=get_positive_int(self.env, PARAM_TIMEOUT, DEFAULT_TIMEOUT),
             )
         except NerError as err:

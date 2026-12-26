@@ -241,9 +241,7 @@ class AiToolPrivacy(models.AbstractModel):
     ):
         if model_name in FORBIDDEN_MODELS:
             raise AccessError(
-                self.env._(
-                    "Records of model %s cannot be created by AI.", model_name
-                )
+                self.env._("Records of model %s cannot be created by AI.", model_name)
             )
         turn, _ = get_or_create_turn(self.env)
         restored_exp = turn.restore_text(self.env, explanation)

@@ -151,9 +151,7 @@ class TurnState:
         if isinstance(value, tuple):
             return tuple(self.restore_structured(env, item) for item in value)
         if isinstance(value, dict):
-            return {
-                k: self.restore_structured(env, v) for k, v in value.items()
-            }
+            return {k: self.restore_structured(env, v) for k, v in value.items()}
         return value
 
 
