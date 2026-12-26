@@ -35,7 +35,7 @@ jobs:
       - name: Sanitize the corpus
         run: |
           {
-            echo 'env["ir.config_parameter"].set_param("ai_privacy_guard_ner.url", "http://ner:8000")'
+            echo 'env["ir.config_parameter"].set_str("ai_privacy_guard_ner.url", "http://ner:8000")'
             cat benchmark/run.py
           } | docker exec -i odoo /entrypoint.sh odoo shell -d benchmark --no-http             --addons-path=/mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons             --log-level=error > output.txt
       - name: Score
