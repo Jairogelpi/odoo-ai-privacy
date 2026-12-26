@@ -13,6 +13,8 @@ content of the records and the questions of the users are not.
 |---|---|---|
 | The provider learns personal data from fields | Policies; credentials blocked; computed and related fields inherit rules | A field left out of a deny list: use an allow list |
 | ... or from free text | Known values, rules and model | **Detection is not perfect** ([benchmark](../benchmark)): block the field |
+| ... or from an amount or date repeated in an email or note | The values protected in the record and its relations are replaced in the text | Other ways of writing them ("two thousand"), sums and percentages |
+| ... or by searching for a protected value | Odoo AI cannot filter, sort or group by a blocked field | It can filter by the fields with other actions: block what must not be guessed |
 | ... or by linking sessions | Tokens are numbered, and scale factors drawn, anew in each session | Indirect descriptions of somebody |
 | Text forges a token | Look-alikes are neutralized | — |
 | A prompt injection asks for other data | Only the sanitized record is sent; replies cannot call anything | The reply may be misleading |

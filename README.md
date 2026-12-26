@@ -1,31 +1,42 @@
-# AI Privacy Guard for Odoo 20
+# AI Privacy Guard for Odoo
 
 [![CI](https://github.com/Jairogelpi/odoo-ai-privacy/actions/workflows/ci.yml/badge.svg?branch=20.0)](https://github.com/Jairogelpi/odoo-ai-privacy/actions/workflows/ci.yml)
 [![Security](https://github.com/Jairogelpi/odoo-ai-privacy/actions/workflows/security.yml/badge.svg?branch=20.0)](https://github.com/Jairogelpi/odoo-ai-privacy/actions/workflows/security.yml)
-[![Release](https://img.shields.io/github/v/release/Jairogelpi/odoo-ai-privacy)](https://github.com/Jairogelpi/odoo-ai-privacy/releases)
-[![Odoo 20.0](https://img.shields.io/badge/Odoo-20.0-714B67)](https://www.odoo.com)
+[![Odoo 19.0 | 20.0](https://img.shields.io/badge/Odoo-19.0%20%7C%2020.0-714B67)](https://www.odoo.com)
 [![License: AGPL-3](https://img.shields.io/badge/license-AGPL--3-blue)](LICENSE)
 
-**Use any AI with the data of Odoo without giving it your customers' personal data.**
-The provider only sees tokens; the user reads the answer with the real names.
+**Use any AI with the data of your ERP, without handing over your customers' personal data.**
+The AI provider only receives tokens. The user reads the answer with the real names.
 
-| Odoo Version | Branch | Latest Release | Highlights |
-|---|---|---|---|
-| **Odoo 20.0** | [`20.0`](https://github.com/Jairogelpi/odoo-ai-privacy/tree/20.0) | [`v20.0.1.1.0`](https://github.com/Jairogelpi/odoo-ai-privacy/releases/tag/v20.0.1.1.0) | Python 3.14, Owl 3, `ir.access`, pure-ORM `ai.session`, write tools, `ai_fields` (`NewId` + binary `files_parts` blocking), native MCP (`ai_mcp`), custom OpenAI-compatible models, 1-click Recommended Policies |
-| **Odoo 19.0** | [`19.0`](https://github.com/Jairogelpi/odoo-ai-privacy/tree/19.0) | [`v19.0.1.6.0`](https://github.com/Jairogelpi/odoo-ai-privacy/releases/tag/v19.0.1.6.0) | Full `LLMApiService` bridge, multi-company custom OpenAI-compatible models (0 IAP credits), dedicated RAG `/embeddings`, NER sidecar |
-
-🇪🇸 [Léelo en español](README.es.md)
+[Versión en español](README.es.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat model](docs/THREAT_MODEL.md) · [Benchmark](benchmark) · [Changelog](CHANGELOG.md)
 
 ![A question answered with the real names, while the AI only received tokens](docs/images/ask.png)
+
+## The problem
+
+Asking an AI about a customer, an order or an email sends that record to a third party:
+names, tax numbers, salaries, amounts. Hiding a few fields is not enough, because people
+write the same data in notes and emails.
+
+This module protects both. You choose what to protect once, field by field, and the engine
+also looks for those values inside the text:
+
+| Text in Odoo | What the AI receives |
+|---|---|
+| An email: `hola Jairo, tenemos un presupuesto de 2.000` | `hola [CLIENTE_01_B], tenemos un presupuesto de 2.000` |
+| The same text in the notes of an order of 2,000 whose total is protected | `hola [CLIENTE_01_B], tenemos un presupuesto de 3748.04` |
+
+The amount is multiplied by a secret factor, different in each session, so that the AI can
+still compare figures. When it answers about `[CLIENTE_01_B]`, the user reads "Jairo".
 
 ## How it works
 
 ```mermaid
 flowchart LR
     U([User]) -->|question| E
-    subgraph Odoo["Your Odoo"]
+    subgraph Odoo["Your servers"]
         R[(Record)] --> E["Privacy engine<br/>policies · rules · access rights"]
-        E <-->|texts| N["NER model<br/>self-hosted, no Internet"]
+        E <-->|texts| N["NER model<br/>no Internet access"]
         E <--> S[("Encrypted session<br/>token ↔ value")]
         E --> A[(Audit log<br/>no values)]
     end
@@ -34,42 +45,63 @@ flowchart LR
     E -->|"Aitziber wants a discount"| U
 ```
 
-1. **Policies** say what to do with each field: allow, block, redact, pseudonymize, scale
-   or generalize.
-2. **Free text** is scrubbed of everything the session knows, and of what rules and a
-   self-hosted language model detect.
-3. The **answer** is restored with the access rights of whoever asks.
+1. **Policies** decide what happens to each field: allow, block, redact, pseudonymize, scale
+   or generalize. Recommended ones for contacts, emails, HR, invoicing, CRM and others are
+   loaded with one click.
+2. **Free text** is searched for the values protected in the record, its relations, its
+   recipients and the document it is about. Rules, and an optional self-hosted model, also
+   find people who are not registered in Odoo.
+3. **The answer** is restored, but only with what the user who asks is allowed to read.
+
+## Engineering decisions
+
+What I consider most interesting to review:
+
+| Decision | Why | Where |
+|---|---|---|
+| Deterministic first, model second | Known values are found by rules, always the same way. The model only adds to them, so a bad prediction cannot uncover a protected field | [`text_scrubber.py`](ai_privacy_guard/tools/text_scrubber.py) |
+| It fails closed | An unknown field, a model without policy or a detector that does not answer stops the request | [`ai_privacy_engine.py`](ai_privacy_guard/models/ai_privacy_engine.py) |
+| Rules follow the data | `related`, inherited and computed fields inherit the protection of their source, so they are not a way around it | [`policy_resolver.py`](ai_privacy_guard/tools/policy_resolver.py) |
+| Text cannot forge tokens | Whatever looks like a token in an email is neutralized before it is sent | [`token_vault.py`](ai_privacy_guard/tools/token_vault.py) |
+| Stolen database, unreadable sessions | They are encrypted with a key derived from the session key, of which only a hash is stored | [`ai_privacy_session.py`](ai_privacy_guard/models/ai_privacy_session.py) |
+| Blocked fields cannot be searched by the AI | The records found would reveal the value, even if it is never sent | [`ai_privacy_guard_ai`](ai_privacy_guard_ai/models/ai_privacy_engine.py) |
 
 ## Modules
 
-| Module | What it does |
+| Module | What it does | Needs |
+|---|---|---|
+| [`ai_privacy_guard`](ai_privacy_guard) | Policies, engine, encrypted sessions, audit log and live preview | Odoo Community |
+| [`ai_privacy_guard_ner`](ai_privacy_guard_ner) | Finds unregistered people with a self-hosted model (GLiNER, or any service compatible with Presidio) | Some 4 GB of memory |
+| [`ai_privacy_guard_assistant`](ai_privacy_guard_assistant) | "Ask the AI" about any record | Any provider with the chat API of OpenAI, or Ollama |
+| [`ai_privacy_guard_ai`](ai_privacy_guard_ai) | Protects the native AI of Odoo: agents, chatter, AI fields, tools that read and write, embeddings and the MCP server. Adds custom models | Odoo Enterprise |
+
+## Results
+
+| Personal data of people who are *not* registered in Odoo | |
 |---|---|
-| [`ai_privacy_guard`](ai_privacy_guard) | Policies (with 1-click Recommended Policies for HR, Accounting, CRM, Sales, Purchase & Helpdesk), engine, encrypted sessions, audit log, Owl 3 Live Preview, Odoo 20 `ir.access` security |
-| [`ai_privacy_guard_ai`](ai_privacy_guard_ai) | Automatic protection for Odoo 20 Enterprise AI (`ai.session` sync/async, read/aggregate/write tools, `ai_fields` virtual `NewId` & binary `files_parts` blocking, native MCP server `ai_mcp` with `odoo_mcp` audit, RAG `/embeddings`, and multi-company custom OpenAI-compatible models with 0 IAP credits) |
-| [`ai_privacy_guard_ner`](ai_privacy_guard_ner) | Entity recognition with a self-hosted model (GLiNER, or any Presidio-compatible service). If it fails, nothing is sent |
-| [`ai_privacy_guard_assistant`](ai_privacy_guard_assistant) | "Ask the AI" about a record, with any provider that has the chat API of OpenAI |
+| Hidden, in 85 texts the code had never seen (375 values) | **98.4 %** |
+| Ordinary words altered by mistake | 2.8 % |
 
-## Does it work?
-
-| Free text of people who are *not* registered in Odoo | Hidden |
-|---|---|
-| Unseen corpus: 85 texts, 375 entities | **98.4 %** |
-| Ordinary words altered | 2.8 % |
-
-The method, the scripts and the limits are in [`benchmark`](benchmark). It is not 100 %,
-and no detector is: block the fields where a leak is not acceptable.
+Measured in version 1.5.0 **with the NER module**. The rules alone find identifiers (tax
+numbers, phones, cards...) but miss most unregistered names. The texts are synthetic. The method,
+the scripts and the known limits are in [`benchmark`](benchmark).
 
 ## Try it
 
+With Docker, and demo data:
+
 ```bash
+git clone -b 20.0 https://github.com/Jairogelpi/odoo-ai-privacy.git
+cd odoo-ai-privacy
 docker compose -f docker-compose.dev.yml up
 ```
 
-Open <http://localhost:8069> (`admin` / `admin`) and go to **AI Privacy → Live Preview**:
+Open <http://localhost:8069> (`admin` / `admin`) and go to **AI Privacy → Live Preview** to
+see any record next to what would be sent:
 
 ![Live Preview: real data next to what is sent](docs/images/preview.png)
 
-## Use it from your own module
+From your own module:
 
 ```python
 engine = env["ai.privacy.engine"]
@@ -78,24 +110,36 @@ reply = your_llm(result["records"])
 answer = engine.restore_response(reply, result["session_key"])
 ```
 
-## Engineering
+## Quality
 
-* **Tests**: 146 automated tests on Odoo 20.0 (Python + Owl 3 Hoot JS in headless Chrome
-  desktop & mobile), including fuzzing, hostile inputs, binary attachment blocking,
-  native MCP audit, and live E2E verification against Groq (`openai/gpt-oss-120b`) with
-  0 PII leaks and 0 IAP credits consumed.
-* **CI**: lint (ruff, pylint-odoo), tests of the core alone and of every module, upgrade
-  from the previous release, secret scan, CodeQL and Trivy.
-* **CD**: each tag publishes the modules and the NER image, with build provenance.
-* **Docs**: [architecture](docs/ARCHITECTURE.md), [threat model](docs/THREAT_MODEL.md),
-  [changelog](CHANGELOG.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md).
+* **Tests**: 150+, in Python and JavaScript (in headless Chrome), with fuzzing, hostile
+  inputs and time limits. Run them with
+  `docker compose -f docker-compose.test.yml run --rm odoo`.
+* **CI**: lint, tests of the core alone and with the Community modules, upgrade from the
+  previous release, detection benchmark, secret scan, CodeQL and Trivy.
+* **The Enterprise bridge** has its own tests. They are not part of the CI, as they need a
+  licensed copy of Odoo Enterprise.
 
-## Legal notice
+## Limits
 
-Pseudonymized data is still personal data (GDPR, Recital 26). This is a technical
-safeguard (Articles 25 and 32): it is not anonymization, nor does it guarantee
-compliance by itself. The project is in alpha and has had no external audit.
+* No detector finds everything: **block** the fields where a leak is not acceptable.
+* An amount is only replaced in the texts of a record, if a rule protects it there or in a
+  related record. What the user types in a question is sent with its amounts as they are.
+* Pseudonymized data is still personal data (GDPR, Recital 26). This is a technical safeguard
+  (Articles 25 and 32), not anonymization, and does not guarantee compliance by itself.
+* The project is in alpha and has had no external audit.
+
+## Versions
+
+| Odoo | Branch | Notes |
+|---|---|---|
+| 20.0 | [`20.0`](https://github.com/Jairogelpi/odoo-ai-privacy/tree/20.0) | Adds the write tools and the MCP server of Odoo 20 |
+| 19.0 | [`19.0`](https://github.com/Jairogelpi/odoo-ai-privacy/tree/19.0) | Same engine, policies and assistant |
+
+Contributions are welcome: see [CONTRIBUTING](CONTRIBUTING.md). Report vulnerabilities in
+private, as explained in [SECURITY](SECURITY.md).
 
 ## Author
 
-[Jairo Gelpi](https://github.com/jairogelpi) · AGPL-3.0 or later
+Designed and developed by [Jairo Gelpi](https://github.com/Jairogelpi).
+Licensed under [AGPL-3.0 or later](LICENSE).

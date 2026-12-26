@@ -2,6 +2,36 @@
 
 Versions are those of `ai_privacy_guard`.
 
+## [20.0.1.7.0] - Unreleased
+
+### Added
+
+- Emails and notes: the recipients, the document they are about, its contacts and who
+  is greeted ("hola Jairo,") are recognized, even by the given name alone.
+- The amounts and dates that a rule protects are also replaced where a text repeats them.
+- Recommended policies for emails and notes, meetings, tasks and applicants.
+- Spanish translation of the recommended policies.
+
+### Fixed
+
+- A single field that the user could not compute, such as the invoicing totals of a
+  contact, refused the whole record.
+- `ai_privacy_guard_ai`: the AI could guess a blocked field by filtering, sorting or
+  grouping by it. It is now refused.
+- `ai_privacy_guard_ai` 20.0.1.2.0: a text that looks like a token, written in an email, was
+  sent as if it had been issued.
+- `ai_privacy_guard_ai`: a conversation that outlived its session, or shared by two users,
+  ended in an error.
+
+## [20.0.1.1.0] - 2026-12-02
+
+### Added
+
+- Port to Odoo 20 (Owl 3, `ir.access`).
+- **Load Recommended Policies**, in the list of policies.
+- `ai_privacy_guard_ai`: protection of the sessions, the tools that write, the AI fields
+  with files and the MCP server of Odoo 20.
+
 ## [19.0.1.5.0] - 2026-11-30
 
 ### Added
