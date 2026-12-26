@@ -43,8 +43,8 @@ class AiPrivacyPolicy(models.Model):
     apply_on_free_text = fields.Boolean(
         string="Scan Free Text",
         default=True,
-        help="Replace known sensitive values found inside unmasked text "
-        "or HTML fields.",
+        help="Replace the protected values (names, emails, amounts, dates...) found "
+        "inside unmasked text or HTML fields, such as emails and notes.",
     )
     extended_detection = fields.Boolean(
         default=True,

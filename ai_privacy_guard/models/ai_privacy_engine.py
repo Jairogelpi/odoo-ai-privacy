@@ -8,13 +8,21 @@ from odoo import api, models
 from odoo.exceptions import AccessError, UserError
 
 from ..tools.context_entities import detect_in_context
-from ..tools.entities import detect_identifiers, detect_names, name_candidates
+from ..tools.entities import (
+    detect_identifiers,
+    detect_names,
+    is_department,
+    name_candidates,
+    name_parts,
+    single_name_candidates,
+)
 from ..tools.field_types import (
     DATE_TYPES,
     NUMERIC_TYPES,
     RELATIONAL_TYPES,
     TEXT_TYPES,
 )
+from ..tools.figures import figure_keys
 from ..tools.sanitize_run import REDACTED, SanitizeRun
 from ..tools.text_scrubber import TextSettings
 from ..tools.token_vault import TokenVault
@@ -35,6 +43,9 @@ FORBIDDEN_MODELS = frozenset(
         "res.users.apikeys",
     }
 )
+
+# Fields that name a person who may not be registered as a contact.
+PERSON_NAME_FIELDS = frozenset({"contact_name", "partner_name"})
 
 
 class AiPrivacyEngine(models.AbstractModel):
@@ -89,10 +100,11 @@ class AiPrivacyEngine(models.AbstractModel):
         for record in records:
             run.start_record(record)
             if run.settings.scan:
-                self._register_known_values(record, run)
-                for linked in self._linked_records(record, run):
-                    self._register_known_values(linked, run)
-            rows.append(self._sanitize_record(record, names, run))
+                self._register_context(record, run)
+            sent = names
+            if field_names is None:
+                sent = self._computable_fields(record, names)
+            rows.append(self._sanitize_record(record, sent, run))
         # Only now is every sensitive value of the batch known.
         self._scrub_texts(run)
 
@@ -271,7 +283,63 @@ class AiPrivacyEngine(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
+    def _register_context(self, record, run):
+        """Register the values that the texts of a record may mention."""
+        self._register_known_values(record, run)
+        for linked in self._linked_records(record, run):
+            self._register_known_values(linked, run)
+            if linked._name == "res.partner":
+                contacts = linked.sudo().with_context(active_test=False)
+                run.people_ids.update(contacts.commercial_partner_id.child_ids.ids)
+        for source in (record, *self._documents(record)):
+            run.people_ids.update(self._people(source).ids)
+
+    @api.model
+    def _documents(self, record):
+        """Return the records a message, an attachment... is about."""
+        record = record.sudo()
+        documents = []
+        for field in record._fields.values():
+            if field.type != "many2one_reference" or not (
+                field.store or field.inherited
+            ):
+                continue
+            model_name = record[field.model_field]
+            res_id = record[field.name]
+            if (
+                res_id
+                and model_name in self.env
+                and model_name not in FORBIDDEN_MODELS
+                and not self.env[model_name]._abstract
+            ):
+                documents += record.env[model_name].browse(res_id).exists()
+        return documents
+
+    @api.model
+    def _people(self, record):
+        """Return the contacts related to a record, such as those of a company, the
+        recipients of an email or the attendees of a meeting.
+        """
+        record = record.sudo().with_context(active_test=False)
+        people = record.env["res.partner"]
+        for name, field in record._fields.items():
+            if (
+                field.type in ("one2many", "many2many")
+                and field.comodel_name == "res.partner"
+                and (field.store or field.inherited or name == "message_partner_ids")
+            ):
+                people |= record[name]
+        return people
+
+    @api.model
     def _linked_records(self, record, run):
+        yield from self._directly_linked_records(record, run)
+        for document in self._documents(record):
+            yield document
+            yield from self._directly_linked_records(document, run)
+
+    @api.model
+    def _directly_linked_records(self, record, run):
         """Yield the records whose data is commonly copied into ``record``.
 
         E.g. the customer of an order, named in its notes; the contact of a
@@ -284,28 +352,60 @@ class AiPrivacyEngine(models.AbstractModel):
             if field.type not in RELATIONAL_TYPES or name in MAGIC_LOG_FIELDS:
                 continue
             is_protected = name in rules and rules[name].protects
-            if is_protected or (field.type == "many2one" and field.store):
+            if is_protected or (
+                field.type == "many2one" and (field.store or field.inherited)
+            ):
                 yield from record.sudo()[name]
 
     @api.model
-    def _register_known_values(self, record, run, field_names=None):
+    def _register_known_values(self, record, run, field_names=None, figures=True):
         """Register the protected text of a record, even if not requested.
 
         Otherwise asking only for a comment would send the names in it.
+
+        :param figures: whether the texts may repeat its amounts and dates. Those of
+            a contact who is just mentioned say nothing about the amounts next to it,
+            which the AI may be asked to save.
         """
         policy = run.resolver(record).policy(record._name)
         for name, rule in (policy.rules if policy else {}).items():
             if field_names is not None and name not in field_names:
                 continue
             field = record._fields.get(name)
-            if field is None or field.type not in TEXT_TYPES or not rule.protects:
+            if field is None or not rule.protects:
+                continue
+            if field.type in NUMERIC_TYPES | DATE_TYPES:
+                if figures:
+                    self._register_figure(record.sudo(), field, rule, run)
+                continue
+            if field.type not in TEXT_TYPES:
                 continue
             # A value must be scrubbed no matter who can read its field.
             for value in self._all_translations(record.sudo(), field):
                 if rule.action == "pseudonymize":
                     self._issue_token(record, name, value, rule, run)
                 else:
-                    run.vault.remember_redacted(value, is_name=name == record._rec_name)
+                    run.vault.remember_redacted(
+                        value, is_name=self._is_name(record, name)
+                    )
+
+    @api.model
+    def _register_figure(self, record, field, rule, run):
+        """Register a protected amount or date, to replace it in texts too.
+
+        Otherwise a note with the real amount would tell the factor by which all
+        the others are scaled.
+        """
+        if is_empty(record[field.name], field):
+            return
+        keys = figure_keys(convert_scalar(record[field.name], field), field.type)
+        if not keys:
+            return
+        if rule.action == "block":
+            replacement = REDACTED
+        else:
+            replacement = str(self._mask_scalar(record, field.name, rule, run))
+        run.remember_figures(keys, replacement)
 
     @api.model
     def _all_translations(self, record, field):
@@ -334,16 +434,38 @@ class AiPrivacyEngine(models.AbstractModel):
         for container, key, settings in run.text_slots:
             if settings.scan and settings.extended:
                 names |= name_candidates(container[key])
+                names |= single_name_candidates(container[key])
         if not names:
             return
         partners = self.env["res.partner"].sudo().with_context(active_test=False)
         partners = partners._ai_privacy_search_names(names)
         readable = partners.with_env(self.env)._filtered_access("read")
         for partner in partners:
+            if is_department(partner.name or ""):
+                continue
             if partner in readable:
-                self._register_known_values(partner, run)
+                self._register_known_values(partner, run, figures=False)
             elif self.env.user._is_internal():
                 self._register_known_values(partner, run, ["name"])
+
+    @api.model
+    def _register_related_people(self, run):
+        """Register the related contacts that some text names, even in part.
+
+        Registering them all would fill the session with data nobody mentions.
+        """
+        # They belong to the batch, rather than to its last record.
+        run.settings = TextSettings()
+        words = run.people_ids and run.scanned_words()
+        if not words:
+            return
+        partners = self.env["res.partner"].sudo().browse(sorted(run.people_ids))
+        for partner in partners:
+            name = partner.name or ""
+            if is_department(name):
+                continue
+            if words & {word for word, _nick in name_parts(name)}:
+                self._register_known_values(partner, run, figures=False)
 
     @api.model
     def _register_terms(self, run):
@@ -378,10 +500,15 @@ class AiPrivacyEngine(models.AbstractModel):
         return f"={value}"
 
     @api.model
+    def _is_name(self, record, field_name):
+        """Return whether a field names somebody, who may be called by a part of it."""
+        return field_name == record._rec_name or field_name in PERSON_NAME_FIELDS
+
+    @api.model
     def _issue_token(self, record, field_name, value, rule, run, is_name=None):
         if is_name is None:
             # Labels may include the name of other records.
-            is_name = field_name == record._rec_name
+            is_name = self._is_name(record, field_name)
         token_id, token = run.vault.issue(
             rule.prefix,
             value,
@@ -417,6 +544,7 @@ class AiPrivacyEngine(models.AbstractModel):
 
     @api.model
     def _scrub_texts(self, run):
+        self._register_related_people(run)
         run.add_session_context()
         self._register_mentioned_partners(run)
         self._register_terms(run)
@@ -457,6 +585,24 @@ class AiPrivacyEngine(models.AbstractModel):
             else:
                 row[name] = convert_scalar(record[name], field)
         return row
+
+    @api.model
+    def _computable_fields(self, record, field_names):
+        """Leave out what depends on records the user cannot read.
+
+        Nobody asked for those fields by name: they must not refuse the rest, such
+        as the invoicing totals of a contact read by someone without invoicing.
+        """
+        names = []
+        for name in field_names:
+            field = record._fields[name]
+            if not field.store:
+                try:
+                    record[name]  # pylint: disable=pointless-statement
+                except AccessError:
+                    continue
+            names.append(name)
+        return names
 
     @api.model
     def _mask_scalar(self, record, field_name, rule, run):
