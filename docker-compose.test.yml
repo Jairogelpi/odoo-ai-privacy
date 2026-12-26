@@ -18,7 +18,7 @@ services:
     # Chrome is needed by the JavaScript tests.
     build:
       dockerfile_inline: |
-        FROM odoo:19.0
+        FROM odoo:20.0
         USER root
         RUN apt-get update             && apt-get install -y --no-install-recommends curl python3-websocket             && curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb             && apt-get install -y --no-install-recommends /tmp/chrome.deb             && rm -rf /tmp/chrome.deb /var/lib/apt/lists/*
         USER odoo
