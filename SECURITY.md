@@ -1,9 +1,9 @@
 # Security policy
 
-Only the latest release of the `19.0` branch is supported.
+Only the latest release of each branch (`19.0` and `20.0`) is supported.
 
 **Report vulnerabilities in private**, with the
-[form of GitHub](https://github.com/jairogelpi/ai-privacy/security/advisories/new), and
+[GitHub form](https://github.com/Jairogelpi/odoo-ai-privacy/security/advisories/new), and
 never with real personal data. Please include a made-up text or record that reproduces it.
 
 These are vulnerabilities:

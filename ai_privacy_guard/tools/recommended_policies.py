@@ -102,4 +102,52 @@ RECOMMENDED_POLICIES = (
             ("partner_phone", "redact", None),
         ),
     },
+    {
+        # Emails and notes: who writes and who reads them are named in the text.
+        "model": "mail.message",
+        "name": "Emails & Notes (Recommended)",
+        "mode": "denylist",
+        "rules": (
+            ("author_id", "pseudonymize", "PARTNER"),
+            ("partner_ids", "pseudonymize", "PARTNER"),
+            ("email_from", "redact", None),
+            ("reply_to", "redact", None),
+            ("incoming_email_to", "redact", None),
+            ("incoming_email_cc", "redact", None),
+            ("record_name", "redact", None),
+        ),
+    },
+    {
+        "model": "calendar.event",
+        "name": "Meetings (Recommended)",
+        "mode": "denylist",
+        "rules": (
+            ("partner_ids", "pseudonymize", "PARTNER"),
+            ("location", "redact", None),
+            ("videocall_location", "block", None),
+        ),
+    },
+    {
+        "model": "project.task",
+        "name": "Tasks (Recommended)",
+        "mode": "denylist",
+        "rules": (
+            ("partner_id", "pseudonymize", "PARTNER"),
+            ("partner_phone", "redact", None),
+            ("email_cc", "redact", None),
+        ),
+    },
+    {
+        "model": "hr.applicant",
+        "name": "Applicants (Recommended)",
+        "mode": "denylist",
+        "rules": (
+            ("partner_name", "pseudonymize", "APPLICANT"),
+            ("partner_id", "pseudonymize", "APPLICANT"),
+            ("email_from", "redact", None),
+            ("partner_phone", "redact", None),
+            ("salary_expected", "generalize", None),
+            ("salary_proposed", "generalize", None),
+        ),
+    },
 )

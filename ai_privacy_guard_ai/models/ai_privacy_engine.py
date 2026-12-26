@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0).
 
 from odoo import api, models
+from odoo.exceptions import AccessError
 
 from odoo.addons.ai_privacy_guard.tools.field_types import (
     DATE_TYPES,
@@ -9,6 +10,8 @@ from odoo.addons.ai_privacy_guard.tools.field_types import (
     RELATIONAL_TYPES,
     TEXT_TYPES,
 )
+from odoo.addons.ai_privacy_guard.tools.figures import figure_keys
+from odoo.addons.ai_privacy_guard.tools.policy_resolver import PolicyResolver
 from odoo.addons.ai_privacy_guard.tools.sanitize_run import REDACTED, SanitizeRun
 from odoo.addons.ai_privacy_guard.tools.text_scrubber import TextSettings
 from odoo.addons.ai_privacy_guard.tools.token_vault import TokenVault
@@ -30,6 +33,10 @@ def _virtual_token_meta(record, origin, fname, val):
         else f"={val}"
     )
     return sources, identity
+
+
+# Messages of a record whose authors and recipients are looked up.
+THREAD_LIMIT = 200
 
 
 class AiPrivacyEngine(models.AbstractModel):
@@ -55,14 +62,23 @@ class AiPrivacyEngine(models.AbstractModel):
 
     @api.model
     def _odoo_ai_sanitize_texts_batch(
-        self, texts, session_key, context_source="odoo_ai"
+        self, texts, session_key, context_source="odoo_ai", about=None
     ):
-        """Scrub a list of outbound texts in a single engine + NER pass."""
+        """Scrub a list of outbound texts in a single engine + NER pass.
+
+        :param about: the records whose emails, notes... the texts are, so that
+            the people related to them are recognized
+        """
         if not texts:
             return []
         sessions = self.env["ai.privacy.session"]
         data = sessions._read_session(session_key)
         run = SanitizeRun(self.env, TokenVault(data))
+        # What is not saved yet has no emails nor notes, unlike what is being edited.
+        for record in about._origin if about else ():
+            run.start_record(record)
+            self._register_context(record, run)
+            run.people_ids.update(self._odoo_ai_thread_people(record).ids)
         holder = {}
         for idx, text in enumerate(texts):
             if text and isinstance(text, str):
@@ -84,15 +100,84 @@ class AiPrivacyEngine(models.AbstractModel):
         return [holder[idx] for idx in range(len(texts))]
 
     @api.model
+    def _odoo_ai_check_query(self, model_name, domain=(), order=None, groupby=()):
+        """Refuse to filter, sort or group by what the policies block.
+
+        Its values are never sent, but the records found would give them away.
+        """
+        resolver = PolicyResolver(self.env, self.env.company)
+        model = self.env[model_name]
+        self._odoo_ai_check_domain(resolver, model, domain)
+        for part in (order or "").split(","):
+            if part.strip():
+                self._odoo_ai_check_path(resolver, model, part.split()[0])
+        for path in groupby or ():
+            self._odoo_ai_check_path(resolver, model, path, ("block", "redact"))
+
+    @api.model
+    def _odoo_ai_check_domain(self, resolver, model, domain):
+        for leaf in domain or ():
+            if not isinstance(leaf, list | tuple) or len(leaf) != 3:
+                continue
+            path, operator, value = leaf
+            if not isinstance(path, str):
+                continue
+            last = self._odoo_ai_check_path(resolver, model, path)
+            if last is not None and str(operator).strip().lower().rstrip("!") in (
+                "any",
+                "not any",
+            ):
+                self._odoo_ai_check_domain(resolver, last, value)
+
+    @api.model
+    def _odoo_ai_check_path(self, resolver, model, path, actions=("block",)):
+        """Check every field of a dotted path and return the model it leads to."""
+        for name in path.split(":")[0].split("."):
+            field = model._fields.get(name) if model is not None else None
+            if field is None:
+                return None
+            rule = resolver.rule(model._name, name)
+            if rule and rule.action in actions:
+                raise AccessError(
+                    self.env._(
+                        "Field '%(field)s' of model '%(model)s' cannot be used to "
+                        "search or group.",
+                        field=name,
+                        model=model._name,
+                    )
+                )
+            model = self.env[field.comodel_name] if field.relational else None
+        return model
+
+    @api.model
+    def _odoo_ai_thread_people(self, record):
+        """Return the authors and recipients of the last messages of a record."""
+        if "message_ids" not in record._fields:
+            return self.env["res.partner"]
+        messages = (
+            self.env["mail.message"]
+            .sudo()
+            .search(
+                [("model", "=", record._name), ("res_id", "=", record.id)],
+                order="id desc",
+                limit=THREAD_LIMIT,
+            )
+        )
+        return messages.author_id | messages.partner_ids
+
+    @api.model
     def _seed_virtual_known_values(self, record, origin, run):
         if origin:
-            self._register_known_values(origin, run)
-            for linked in self._linked_records(origin, run):
-                self._register_known_values(linked, run)
+            self._register_context(origin, run)
         policy = run.resolver(record).policy(record._name)
         for fname, rule in (policy.rules if policy else {}).items():
             field = record._fields.get(fname)
-            if field is None or field.type not in TEXT_TYPES or not rule.protects:
+            if field is None or not rule.protects:
+                continue
+            if field.type in NUMERIC_TYPES | DATE_TYPES:
+                self._register_virtual_figure(record, origin, field, rule, run)
+                continue
+            if field.type not in TEXT_TYPES:
                 continue
             val = convert_scalar(record.sudo()[fname], field)
             if not val:
@@ -104,10 +189,25 @@ class AiPrivacyEngine(models.AbstractModel):
                     str(val),
                     identity=identity,
                     sources=sources,
-                    is_name=fname == record._rec_name,
+                    is_name=self._is_name(record, fname),
                 )
             else:
-                run.vault.remember_redacted(val, is_name=fname == record._rec_name)
+                run.vault.remember_redacted(val, is_name=self._is_name(record, fname))
+
+    @api.model
+    def _register_virtual_figure(self, record, origin, field, rule, run):
+        if is_empty(record[field.name], field):
+            return
+        keys = figure_keys(convert_scalar(record[field.name], field), field.type)
+        if keys:
+            replacement = (
+                REDACTED
+                if rule.action == "block"
+                else str(
+                    self._mask_virtual_scalar(record, origin, field.name, rule, run)
+                )
+            )
+            run.remember_figures(keys, replacement)
 
     @api.model
     def _mask_virtual_scalar(self, record, origin, name, rule, run):

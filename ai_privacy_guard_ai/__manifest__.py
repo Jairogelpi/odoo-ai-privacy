@@ -7,10 +7,10 @@
         "Protect personal data across Odoo 20 native AI, Agentic workflows, "
         "and MCP server, with custom OpenAI-compatible AI models"
     ),
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.2.0",
     "category": "Tools",
     "author": "jairogelpi",
-    "website": "https://github.com/jairogelpi/ai-privacy",
+    "website": "https://github.com/jairogelpi/odoo-ai-privacy",
     "license": "AGPL-3",
     "development_status": "Alpha",
     "maintainers": ["jairogelpi"],

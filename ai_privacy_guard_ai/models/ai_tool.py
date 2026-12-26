@@ -118,6 +118,9 @@ class AiToolPrivacy(models.AbstractModel):
         req_fields = fields or ["display_name"]
         limit = min(limit or self.SEARCH_DEFAULT_LIMIT, self.SEARCH_MAX_LIMIT)
         parsed_domain = self._parse_domain(model_name, domain)
+        self.env["ai.privacy.engine"]._odoo_ai_check_query(
+            model_name, parsed_domain, order
+        )
 
         model = self.env[model_name]
         total_count = model.search_count(parsed_domain)
@@ -181,6 +184,9 @@ class AiToolPrivacy(models.AbstractModel):
         restored_domain = turn.restore_text(self.env, domain) if domain else ""
         parsed_domain = self._parse_domain(model_name, restored_domain)
         parsed_having = ast.literal_eval(having) if having else ()
+        engine = self.env["ai.privacy.engine"]
+        engine._odoo_ai_check_query(model_name, parsed_domain, order, groupby)
+        engine._odoo_ai_check_query(model_name, parsed_having)
         limit = min(limit or self.READ_GROUP_DEFAULT_LIMIT, self.READ_GROUP_MAX_LIMIT)
         raw_groups = self.env[model_name]._read_group(
             parsed_domain,

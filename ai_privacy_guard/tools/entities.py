@@ -194,6 +194,33 @@ CLOSING_RE = re.compile(
 )
 CLOSING_MAX_LENGTH = 60
 SIGNATURE_END_RE = re.compile(r"[ \t.]*(?:\n|\Z)")
+# People are greeted by their given name, often without capitals.
+GREETED_RE = re.compile(
+    r"(?<!\w)(?i:hola|buenos\s+d[ií]as|buenas(?:\s+(?:tardes|noches))?|bon\s+dia"
+    r"|bona\s+(?:tarda|nit)|ol[aá]|hello|hi|hey|good\s+(?:morning|afternoon|evening))"
+    rf"(,)?{_SPACE}"
+    rf"(?=([^\W\d_][\w'’-]{{2,}}(?:{_SPACE}{_CAPITAL}){{0,3}})"
+    r"([ \t]*(?:[,.:;!…\n]|\Z))?)"
+)
+# Ordinary words that follow a greeting.
+NOT_GREETED = frozenset(
+    """
+    acabo adjunto again ahora all alguien amiga amigas amigo amigos aqui
+    asi bienvenida bienvenido bona bones both buen buena buenas bueno buenos can
+    caballero caballeros chicas chicos colega colegas companeras companeros como
+    could cuando dear desde dia dias disculpa disculpad disculpe does either
+    ellos equip equipo escribo espero esperamos esta estamos este esto estoy
+    everybody everyone familia folks gracias gracies guys hace hasta hay hello hemos
+    hola hope indicar just les llamo mas mando may mire muchas muy necesitamos
+    necesito nos nuestro nuestra otra otro para perdon perdona perdone perfecto
+    please podeis podemos podria podrian podriais podrias por puede puedes puedo
+    que queremos queria queriamos quiero quisiera quisieramos segun senor senora
+    senores senoras ser servicio siento sigo sin sir sobre solicito solo somos
+    son soy tal tambien tardes team tenemos tengo thank thanks that the their
+    there this todas todos tras una uno vale vecinos vengo vera veras vosotros we
+    what when where will with would you your noches morning afternoon evening
+    """.split()
+)
 # Only names that are not also common words or places (Rosa, Victoria...).
 GIVEN_NAMES = frozenset(
     """
@@ -273,6 +300,21 @@ GENERIC_WORDS = frozenset(
     """.split()
 )
 
+# Addresses are often called like the department that receives the letters.
+DEPARTMENT_WORDS = frozenset(
+    """
+    administracion administration accounting accounts almacen atencion billing
+    calidad central comercial compras contabilidad contact contacto correo cobros
+    delegacion delivery department departamento dept direccion dpto email entrega
+    entregas envio envios facturacion factura facturas finance finanzas general
+    gerencia hr human humanos informatica info invoices invoicing invoice logistica
+    management marketing obra office oficina orders pagos payable pedidos principal
+    produccion purchases purchasing recepcion receivable reception recursos
+    resources rrhh sales sede shipping soporte sucursal support taller technical
+    tecnico tesoreria ventas warehouse
+    """.split()
+)
+
 
 def detect_identifiers(text):
     """Yield the ``(start, end, kind)`` of well-formed personal identifiers."""
@@ -308,8 +350,30 @@ def _valid_part(match, kind, is_valid):
     return None
 
 
+def _detect_greeted(text):
+    """Yield the position of whoever is greeted at the start of a message."""
+    for match in GREETED_RE.finditer(text):
+        name = match[2]
+        words = fold(name).split()
+        first = words[0]
+        if first in GIVEN_NAMES:
+            yield match.start(2), match.end(2)
+            continue
+        if first in GENERIC_WORDS or TITLE_RE.fullmatch(first):
+            continue
+        if first in NOT_GREETED or words[-1] in NOT_GREETED:
+            continue
+        # Any other word is only a name in "Hola Jairo,": not in "Hola, recibido.",
+        # "hola buenas," nor "Hola Confirmamos la...".
+        if match[3] is not None and not match[1] and name[0].isupper():
+            yield match.start(2), match.end(2)
+
+
 def detect_names(text):
     """Yield the ``(start, end, kind)`` of what is written like a person name."""
+    greeted = list(_detect_greeted(text))
+    for start, end in greeted:
+        yield start, end, "PERSON"
     for match in NAME_SEQUENCE_RE.finditer(text):
         before = text[max(match.start() - TITLE_MAX_LENGTH, 0) : match.start()]
         words = [
@@ -320,7 +384,9 @@ def detect_names(text):
             fold(words[0][2]) not in GENERIC_WORDS and _is_announced(text, match)
         )
         for first, last in _name_ranges(words, is_announced):
-            yield words[first][0], words[last][1], "PERSON"
+            start, end = words[first][0], words[last][1]
+            if not any(left < end and start < right for left, right in greeted):
+                yield start, end, "PERSON"
 
 
 def _is_announced(text, match):
@@ -394,10 +460,27 @@ def name_candidates(text):
     return result | {candidate.rstrip(".") for candidate in result}
 
 
+def single_name_candidates(text):
+    """Return the folded capitalized words, which may be the whole name of a record."""
+    words = {
+        fold(word.rstrip(".")) for word in WORD_RE.findall(text) if word[0].isupper()
+    }
+    return {word for word in words if len(word) >= 3 and word not in GENERIC_WORDS}
+
+
 def _windows(words):
     for size in range(2, CANDIDATE_MAX_WORDS + 1):
         for start in range(len(words) - size + 1):
             yield " ".join(words[start : start + size])
+
+
+def is_department(name):
+    """Return whether a contact is called like a department, not like somebody."""
+    words = re.findall(r"\w+", fold(name))
+    return any(word in DEPARTMENT_WORDS for word in words) and all(
+        word in DEPARTMENT_WORDS or word in GENERIC_WORDS or len(word) < 3
+        for word in words
+    )
 
 
 def name_parts(name):

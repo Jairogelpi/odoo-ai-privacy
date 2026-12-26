@@ -692,10 +692,11 @@ msgstr "Negarse a enviarlos"
 #. module: ai_privacy_guard
 #: model:ir.model.fields,help:ai_privacy_guard.field_ai_privacy_policy__apply_on_free_text
 msgid ""
-"Replace known sensitive values found inside unmasked text or HTML fields."
+"Replace the protected values (names, emails, amounts, dates...) found inside "
+"unmasked text or HTML fields, such as emails and notes."
 msgstr ""
-"Sustituye los valores sensibles conocidos que aparezcan en campos de texto o"
-" HTML sin enmascarar."
+"Sustituye los valores protegidos (nombres, correos, importes, fechas...) que "
+"aparezcan en campos de texto o HTML sin enmascarar, como correos y notas."
 
 #. module: ai_privacy_guard
 #: model:ir.model.fields.selection,name:ai_privacy_guard.selection__ai_privacy_audit__operation__restore
@@ -943,3 +944,26 @@ msgstr "no enviado"
 #: model_terms:ir.ui.view,arch_db:ai_privacy_guard.ai_privacy_policy_view_kanban
 msgid "Rules"
 msgstr "Reglas"
+
+#. module: ai_privacy_guard
+#. odoo-python
+#: code:addons/ai_privacy_guard/models/ai_privacy_policy.py:0
+msgid "All installed recommended models already have an active policy."
+msgstr "Todos los modelos recomendados instalados ya tienen una política activa."
+
+#. module: ai_privacy_guard
+#. odoo-python
+#: code:addons/ai_privacy_guard/models/ai_privacy_policy.py:0
+msgid "Created %s recommended AI privacy policies."
+msgstr "Se han creado %s políticas de privacidad recomendadas."
+
+#. module: ai_privacy_guard
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard.ai_privacy_policy_view_list
+msgid "Load Recommended Policies"
+msgstr "Cargar políticas recomendadas"
+
+#. module: ai_privacy_guard
+#. odoo-python
+#: code:addons/ai_privacy_guard/models/ai_privacy_policy.py:0
+msgid "Recommended Policies"
+msgstr "Políticas recomendadas"
