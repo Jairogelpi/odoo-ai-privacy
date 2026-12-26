@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["19.0"]
+    branches: ["20.0"]
   pull_request:
   workflow_call:
 
@@ -84,7 +84,7 @@ jobs:
           fetch-depth: 0
       - name: Get the previous release
         run: |
-          previous=$(git describe --tags --abbrev=0 --match 'v19.0.*' HEAD^)
+          previous=$(git describe --tags --abbrev=0 --match 'v20.0.*' HEAD^)
           echo "Upgrading from $previous"
           git worktree add previous "$previous"
       - name: Install it
