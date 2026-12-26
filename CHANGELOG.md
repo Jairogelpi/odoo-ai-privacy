@@ -2,6 +2,31 @@
 
 Versions are those of `ai_privacy_guard`.
 
+## [19.0.1.7.0] - Unreleased
+
+### Added
+
+- Emails and notes: the recipients, the document they are about, its contacts and who
+  is greeted ("hola Jairo,") are recognized, even by the given name alone.
+- The amounts and dates that a rule protects are also replaced where a text repeats them.
+- **Load Recommended Policies**, in the list of policies.
+- Recommended policies for emails and notes, meetings, tasks and applicants.
+- Spanish translation of the recommended policies.
+
+### Fixed
+
+- A single field that the user could not compute, such as the invoicing totals of a
+  contact, refused the whole record.
+- `ai_privacy_guard_ai`: the AI could guess a blocked field by filtering, sorting or
+  grouping by it. It is now refused.
+
+## [19.0.1.6.0] - 2026-12-02
+
+### Added
+
+- `ai_privacy_guard_ai`: protection of the native AI of Odoo 19 Enterprise, with custom
+  models compatible with OpenAI by company, and their own service of embeddings.
+
 ## [19.0.1.5.0] - 2026-11-30
 
 ### Added
