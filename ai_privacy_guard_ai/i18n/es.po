@@ -153,3 +153,348 @@ msgstr "El modelo de IA personalizado seleccionado ya no existe o está archivad
 #: code:addons/ai_privacy_guard_ai/tools/custom_provider.py:0
 msgid "The selected custom AI model belongs to another company."
 msgstr "El modelo de IA personalizado seleccionado pertenece a otra compañía."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_privacy_llm_model.py:0
+msgid "%(model)s responded: %(preview)s"
+msgstr "%(model)s respondió: %(preview)s"
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_privacy_llm_model.py:0
+msgid "%s must be a valid HTTP or HTTPS URL."
+msgstr "%s debe ser una URL HTTP o HTTPS válida."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_ai_privacy_llm_model__active
+msgid "Active"
+msgstr "Activo"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.actions.act_window,help:ai_privacy_guard_ai.action_ai_privacy_llm_model
+msgid "Add your first custom OpenAI-compatible AI model"
+msgstr "Añada su primer modelo de IA compatible con OpenAI"
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Aggregated records in %s"
+msgstr "Registros agrupados en %s"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid "Block Binary Attachments in AI Context"
+msgstr "No enviar archivos adjuntos a la IA"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_res_config_settings__ai_privacy_odoo_ai_block_files
+msgid "Block Binary File Attachments in AI Context"
+msgstr "No enviar archivos adjuntos a la IA"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.actions.act_window,help:ai_privacy_guard_ai.action_ai_privacy_llm_model
+msgid ""
+"Configure Anthropic, OpenRouter, Mistral, Groq, DeepSeek, Ollama, or vLLM\n"
+"                endpoints here. Every active model becomes selectable directly inside\n"
+"                Odoo AI Agents."
+msgstr "Configure aquí Anthropic, OpenRouter, Mistral, Groq, DeepSeek, Ollama o vLLM.\n                Cada modelo activo se puede elegir directamente en los agentes de IA de Odoo."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_ai_privacy_llm_model__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_ai_privacy_llm_model__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_res_config_settings__ai_privacy_odoo_ai_custom_timeout
+msgid "Custom Provider Timeout"
+msgstr "Tiempo de espera del proveedor"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.ai_privacy_llm_model_view_form
+msgid "Defaults to API Key above"
+msgstr "Por defecto, la clave de API anterior"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.ai_privacy_llm_model_view_form
+msgid "Defaults to Base URL above"
+msgstr "Por defecto, la URL base anterior"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__use_for_embeddings
+msgid ""
+"Enable only if this endpoint (or the dedicated Embeddings Base URL) supports"
+" /embeddings. Leave unchecked for chat-only providers like Groq so Odoo "
+"falls back to native embeddings."
+msgstr "Actívelo solo si este servidor (o la URL propia de embeddings) admite /embeddings. Déjelo sin marcar con proveedores solo de chat, como Groq, para que Odoo use sus embeddings nativos."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__model_name
+msgid ""
+"Exact model identifier expected by the provider (e.g. openai/gpt-oss-120b, "
+"anthropic/claude-sonnet-4-5)."
+msgstr "Identificador exacto del modelo que espera el proveedor (p. ej. openai/gpt-oss-120b, anthropic/claude-sonnet-4-5)."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Field '%(field)s' of model '%(model)s' cannot be grouped."
+msgstr "No se puede agrupar por el campo '%(field)s' del modelo '%(model)s'."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_privacy_engine.py:0
+msgid ""
+"Field '%(field)s' of model '%(model)s' cannot be used to search or group."
+msgstr "El campo '%(field)s' del modelo '%(model)s' no se puede usar para buscar ni agrupar."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Field '%(field)s' of model '%(model)s' is blocked."
+msgstr "El campo '%(field)s' del modelo '%(model)s' está bloqueado."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_ai_privacy_llm_model__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_ai_privacy_llm_model__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__company_id
+msgid "Leave empty to share this model across all companies."
+msgstr "Déjelo vacío para compartir este modelo entre todas las compañías."
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid "Model"
+msgstr "Modelo"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_res_config_settings__ai_privacy_odoo_ai_custom_model
+msgid "Model Override"
+msgstr "Modelo alternativo"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__name
+msgid "Name shown in Odoo AI model selectors (e.g. Groq - Llama 3.3 70B)."
+msgstr "Nombre que aparece al elegir modelo en Odoo AI (p. ej. Groq - Llama 3.3 70B)."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__base_url
+msgid ""
+"OpenAI-compatible API base URL (e.g. https://api.groq.com/openai/v1, "
+"https://openrouter.ai/api/v1, http://localhost:11434/v1)."
+msgstr "URL base de la API compatible con OpenAI (p. ej. https://api.groq.com/openai/v1, https://openrouter.ai/api/v1, http://localhost:11434/v1)."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_agent__ai_privacy_custom_model_id
+msgid ""
+"Optional custom OpenAI-compatible model (Anthropic, OpenRouter, Mistral, "
+"Groq, DeepSeek, Ollama, vLLM). Leave empty to use Odoo IAP or the company "
+"default custom model."
+msgstr "Modelo propio opcional compatible con OpenAI (Anthropic, OpenRouter, Mistral, Groq, DeepSeek, Ollama, vLLM). Déjelo vacío para usar Odoo IAP o el modelo por defecto de la compañía."
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.ai_privacy_llm_model_view_form
+msgid "Optional for Ollama / vLLM"
+msgstr "Opcional con Ollama / vLLM"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid "Optional for local Ollama / vLLM"
+msgstr "Opcional con Ollama / vLLM en local"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__api_key
+msgid "Optional for local providers such as Ollama or vLLM."
+msgstr "Opcional con proveedores locales como Ollama o vLLM."
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid ""
+"Optional global override for all Odoo native AI requests when no specific "
+"custom model is selected."
+msgstr "Proveedor para todas las peticiones de la IA nativa de Odoo cuando no se elige un modelo concreto."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__embedding_model
+msgid "Optional model ID for /embeddings (e.g. nomic-embed-text)."
+msgstr "Identificador opcional del modelo para /embeddings (p. ej. nomic-embed-text)."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__embedding_api_key
+msgid "Optional separate API key for the embeddings endpoint."
+msgstr "Clave de API propia, opcional, para los embeddings."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__embedding_url
+msgid "Optional separate OpenAI-compatible URL for /embeddings."
+msgstr "URL propia, opcional, compatible con OpenAI para /embeddings."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_res_config_settings__ai_privacy_odoo_ai_block_files
+msgid ""
+"Prevent binary files (PDFs, images, raw attachments) collected by Odoo AI "
+"context readers from being sent directly to the LLM."
+msgstr "Evita que los archivos (PDF, imágenes, adjuntos) que reúne la IA de Odoo se envíen al modelo."
+
+#. module: ai_privacy_guard_ai
+#: model:ir.module.module,summary:base.module_ai_privacy_guard_ai
+msgid ""
+"Protect personal data across Odoo 20 native AI, Agentic workflows, and MCP "
+"server, with custom OpenAI-compatible AI models"
+msgstr "Protege los datos personales en la IA nativa, los agentes y el servidor MCP de Odoo 20, con modelos de IA propios compatibles con OpenAI"
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Records of model %s cannot be accessed by AI."
+msgstr "La IA no puede acceder a los registros del modelo %s."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Records of model %s cannot be created by AI."
+msgstr "La IA no puede crear registros del modelo %s."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Records of model %s cannot be modified by AI."
+msgstr "La IA no puede modificar los registros del modelo %s."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/models.py:0
+msgid "Records of model %s cannot be sent to an AI provider."
+msgstr "Los registros del modelo %s no se pueden enviar a un proveedor de IA."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Records of model %s cannot be sent without an AI privacy policy."
+msgstr "Los registros del modelo %s no se pueden enviar sin una política de privacidad de IA."
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid ""
+"Register multiple OpenAI-compatible models (Anthropic, OpenRouter, Mistral, "
+"Groq, DeepSeek, Ollama, vLLM) and pick them directly inside Odoo AI Agents."
+msgstr "Registre varios modelos compatibles con OpenAI (Anthropic, OpenRouter, Mistral, Groq, DeepSeek, Ollama, vLLM) y elíjalos en los agentes de IA de Odoo."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_tool.py:0
+msgid "Searched records in %s"
+msgstr "Registros buscados en %s"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_ai_privacy_llm_model__sequence
+msgid "Sequence"
+msgstr "Secuencia"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid ""
+"Strip binary files (PDFs, images, raw attachments) from Odoo AI context "
+"payloads before they leave Odoo."
+msgstr "Quita los archivos (PDF, imágenes, adjuntos) antes de que los datos salgan de Odoo."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_privacy_llm_model.py:0
+msgid "The Base URL"
+msgstr "La URL base"
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_privacy_llm_model.py:0
+msgid "The Embeddings Base URL"
+msgstr "La URL base de embeddings"
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/res_config_settings.py:0
+msgid "The custom Odoo AI provider URL must be an HTTP or HTTPS URL."
+msgstr "La URL del proveedor de IA debe ser HTTP o HTTPS."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/res_config_settings.py:0
+msgid "The custom provider timeout must be strictly positive."
+msgstr "El tiempo de espera del proveedor debe ser mayor que cero."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ai_privacy_llm_model.py:0
+msgid "The timeout must be strictly positive."
+msgstr "El tiempo de espera debe ser mayor que cero."
+
+#. module: ai_privacy_guard_ai
+#. odoo-python
+#: code:addons/ai_privacy_guard_ai/models/ir_actions_server.py:0
+msgid "The tool failed."
+msgstr "La herramienta ha fallado."
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid "Timeout"
+msgstr "Tiempo de espera"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,field_description:ai_privacy_guard_ai.field_res_config_settings__ai_privacy_odoo_ai_custom_enabled
+msgid "Use Custom Provider for Odoo AI"
+msgstr "Usar un proveedor propio en Odoo AI"
+
+#. module: ai_privacy_guard_ai
+#: model:ir.model.fields,help:ai_privacy_guard_ai.field_ai_privacy_llm_model__is_default
+msgid ""
+"When enabled, Odoo AI calls that do not pick a custom model directly (such "
+"as AI Fields or Server Actions) will also route to this model. Only one "
+"default model is active per company."
+msgstr "Si se activa, las llamadas de Odoo AI que no eligen un modelo (como los campos de IA o las acciones de servidor) también usan este. Solo hay un modelo por defecto por compañía."
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.ai_privacy_llm_model_view_form
+msgid "e.g. Groq - GPT OSS 120B"
+msgstr "p. ej. Groq - GPT OSS 120B"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid "e.g. claude-sonnet-4-5, mistral-large-latest, deepseek-chat, llama3.3"
+msgstr "p. ej. claude-sonnet-4-5, mistral-large-latest, deepseek-chat, llama3.3"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.ai_privacy_llm_model_view_form
+msgid "e.g. https://api.groq.com/openai/v1"
+msgstr "p. ej. https://api.groq.com/openai/v1"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid "e.g. https://openrouter.ai/api/v1 or http://localhost:11434/v1"
+msgstr "p. ej. https://openrouter.ai/api/v1 o http://localhost:11434/v1"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.ai_privacy_llm_model_view_form
+msgid "e.g. nomic-embed-text"
+msgstr "p. ej. nomic-embed-text"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.ai_privacy_llm_model_view_form
+msgid "e.g. openai/gpt-oss-120b"
+msgstr "p. ej. openai/gpt-oss-120b"
+
+#. module: ai_privacy_guard_ai
+#: model_terms:ir.ui.view,arch_db:ai_privacy_guard_ai.res_config_settings_view_form
+msgid "seconds"
+msgstr "segundos"

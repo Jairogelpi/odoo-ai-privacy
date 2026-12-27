@@ -1,7 +1,10 @@
 # Copyright 2026 jairogelpi
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0).
 
+from psycopg2 import OperationalError
+
 from odoo import models
+from odoo.exceptions import ConcurrencyError, UserError
 
 from ..tools.message_scrubber import scrub_structured_value
 from ..tools.turn_session import (
@@ -24,5 +27,20 @@ class IrActionsServerPrivacy(models.Model):
             self.env, scope_key, context_source=CONTEXT_SOURCE_MCP
         ) as turn:
             restored_args = turn.restore_structured(self.env, arguments)
-            result = super()._ai_tool_run(records, restored_args, tools_context)
+            try:
+                result = super()._ai_tool_run(records, restored_args, tools_context)
+            except (ConcurrencyError, OperationalError):
+                raise
+            except Exception as err:
+                # The MCP server answers with the text of the error.
+                kind = type(err) if isinstance(err, UserError) else ValueError
+                raise kind(self._ai_privacy_clean_error(turn, err)) from err
             return scrub_structured_value(self.env, turn, result)
+
+    def _ai_privacy_clean_error(self, turn, err):
+        try:
+            with self.env.cr.savepoint():
+                return str(turn.scrub_text(self.env, str(err)))
+        except Exception:  # noqa: BLE001
+            # E.g. after a failed query. It is safer to say less.
+            return self.env._("The tool failed.")

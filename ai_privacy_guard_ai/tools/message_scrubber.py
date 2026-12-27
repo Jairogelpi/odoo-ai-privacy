@@ -6,6 +6,7 @@
 import copy
 import json
 
+from ..models.res_config_settings import PARAM_BLOCK_FILES
 from .turn_session import SanitizedStr
 
 PRIVACY_SYSTEM_INSTRUCTION = (
@@ -17,10 +18,39 @@ PRIVACY_SYSTEM_INSTRUCTION = (
 )
 
 
+WITHHELD_FILE = {
+    "type": "text",
+    "text": "[REDACTED] (a file that the privacy settings do not allow to send)",
+}
+
+
+def files_are_blocked(env):
+    return env["ir.config_parameter"].sudo().get_bool(PARAM_BLOCK_FILES, True)
+
+
+def _withhold_files(parts):
+    """Replace the files of a list of parts, and of the results of tools in it.
+
+    Their content cannot be checked. Every kind of part that is not known is a file.
+    """
+    kept = []
+    for part in parts or ():
+        ptype = part.get("type") if isinstance(part, dict) else None
+        if ptype == "tool_result":
+            part["result"] = _withhold_files(part.get("result"))
+        kept.append(
+            part if ptype in ("text", "tool_call", "tool_result") else {**WITHHELD_FILE}
+        )
+    return kept
+
+
 def _collect_part(part, slots, texts):
     if not isinstance(part, dict):
         return
     ptype = part.get("type")
+    if isinstance(part.get("metadata"), dict):
+        # The name of a file says as much as its content: "Contract of Jane Doe.pdf".
+        _collect_nested_strings(part["metadata"], slots, texts)
     if ptype == "text" and isinstance(part.get("text"), str):
         slots.append((part, "text"))
         texts.append(part["text"])
@@ -54,9 +84,13 @@ def scrub_completion_payload(env, turn, messages, instructions):
     slots: list[tuple[object, object]] = []
     texts: list[str] = []
 
+    block_files = files_are_blocked(env)
     for msg in msgs:
         if not isinstance(msg, dict):
             continue
+        # What the provider itself made, such as an image, is not news to it.
+        if block_files and msg.get("role") != "assistant":
+            msg["content"] = _withhold_files(msg.get("content"))
         for part in msg.get("content") or ():
             _collect_part(part, slots, texts)
 

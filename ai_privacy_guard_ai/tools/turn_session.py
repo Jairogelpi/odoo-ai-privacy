@@ -1,12 +1,10 @@
 # Copyright 2026 jairogelpi
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl-3.0).
 
-"""Per-turn and in-RAM scoped privacy session state for Odoo 20 AI and MCP."""
+"""Privacy session of a turn, and of a conversation, for Odoo 20 AI and MCP."""
 
-from collections import OrderedDict
 from contextlib import contextmanager
 import re
-import threading
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
@@ -16,29 +14,10 @@ from odoo.addons.ai_privacy_guard.tools.token_vault import _suffix
 CONTEXT_SOURCE_AI = "odoo_ai"
 CONTEXT_SOURCE_MCP = "odoo_mcp"
 _TOKEN_RE = re.compile(r"\[[A-Z][A-Z0-9_]*_\d+(?:_[A-Z]+)?\]|\[REDACTED\]")
-_MAX_RAM_KEYS = 2048
-_RAM_LOCK = threading.Lock()
-_RAM_SESSION_KEYS: OrderedDict[tuple[str, str], str] = OrderedDict()
 
 
 class SanitizedStr(str):
     """String already processed by ai_privacy_guard in the active turn."""
-
-
-def _ram_get(dbname: str, scope_key: str) -> str | None:
-    with _RAM_LOCK:
-        val = _RAM_SESSION_KEYS.get((dbname, scope_key))
-        if val is not None:
-            _RAM_SESSION_KEYS.move_to_end((dbname, scope_key))
-        return val
-
-
-def _ram_set(dbname: str, scope_key: str, session_key: str) -> None:
-    with _RAM_LOCK:
-        _RAM_SESSION_KEYS[(dbname, scope_key)] = session_key
-        _RAM_SESSION_KEYS.move_to_end((dbname, scope_key))
-        while len(_RAM_SESSION_KEYS) > _MAX_RAM_KEYS:
-            _RAM_SESSION_KEYS.popitem(last=False)
 
 
 def _split_preserving_tokens(
@@ -78,8 +57,10 @@ class TurnState:
         session_key: str | None = None,
         context_source: str = CONTEXT_SOURCE_AI,
         is_scoped: bool = False,
+        scope_key: str | None = None,
     ):
         self.session_key: str | None = session_key
+        self.scope_key: str | None = scope_key
         self.context_source: str = context_source
         self.is_scoped: bool = is_scoped
         self._actor_seeded: bool = False
@@ -117,7 +98,12 @@ class TurnState:
     def ensure_session(self, env) -> str:
         """Create (or recreate if expired/rolled back) an encrypted vault."""
         if not self._session_alive(env):
-            self.session_key = env["ai.privacy.session"]._create_session({})
+            Session = env["ai.privacy.session"]
+            self.session_key = (
+                Session._open_scope(self.scope_key)
+                if self.scope_key
+                else Session._create_session({})
+            )
             self._actor_seeded = False
         if not self._actor_seeded:
             self._actor_seeded = True
@@ -259,23 +245,26 @@ def privacy_turn(env, context_source: str = CONTEXT_SOURCE_AI):
 
 @contextmanager
 def scoped_privacy_turn(env, scope_key: str, context_source: str = CONTEXT_SOURCE_AI):
-    """Context manager reusing a RAM-only session_key across transactions."""
+    """Context manager reusing the session of a conversation across transactions.
+
+    Its key is derived, not kept in memory: the answer of the provider, or the next
+    call of an MCP client, is often served by another process.
+    """
     key = _cursor_key(env)
     turns = _turn_map(env)
     existing = turns.get(key)
     if existing is not None and existing.is_scoped:
         yield existing
         return
-    dbname = env.cr.dbname
-    saved_key = _ram_get(dbname, scope_key)
     turn = TurnState(
-        session_key=saved_key, context_source=context_source, is_scoped=True
+        session_key=env["ai.privacy.session"]._scope_session_key(scope_key),
+        context_source=context_source,
+        is_scoped=True,
+        scope_key=scope_key,
     )
     turns[key] = turn
     try:
         yield turn
     finally:
-        if turn.session_key:
-            _ram_set(dbname, scope_key, turn.session_key)
         if turns.get(key) is turn:
             turns.pop(key, None)

@@ -36,6 +36,11 @@ class AiToolPrivacy(models.AbstractModel):
 
     @api.model
     def _privacy_check_model_allowed(self, model_name, operation="read"):
+        # Odoo's own block list answers first, in its own words.
+        try:
+            self._check_agent_model_access(model_name, operation)
+        except ValueError as err:
+            raise AccessError(str(err)) from err
         if model_name in FORBIDDEN_MODELS:
             raise AccessError(
                 self.env._("Records of model %s cannot be accessed by AI.", model_name)
@@ -107,7 +112,8 @@ class AiToolPrivacy(models.AbstractModel):
     ):
         if model_name not in self.env or not self.env[model_name].has_access("read"):
             raise ValueError(
-                f"The model '{model_name}' doesn't exist or is inaccessible"
+                f"The model '{model_name}' doesn't exist or is inaccessible "
+                "to the current user"
             )
         self._privacy_check_model_allowed(model_name, operation="read")
         turn, _ = get_or_create_turn(self.env)
@@ -172,7 +178,8 @@ class AiToolPrivacy(models.AbstractModel):
     ):
         if model_name not in self.env or not self.env[model_name].has_access("read"):
             raise ValueError(
-                f"The model '{model_name}' doesn't exist or is inaccessible"
+                f"The model '{model_name}' doesn't exist or is inaccessible "
+                "to the current user"
             )
         resolver = self._privacy_check_model_allowed(model_name, operation="read")
         agg_rules = self._privacy_validate_read_group(

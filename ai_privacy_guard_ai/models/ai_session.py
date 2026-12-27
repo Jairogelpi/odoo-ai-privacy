@@ -81,8 +81,8 @@ class AiSessionPrivacy(models.Model):
     _inherit = "ai.session"
 
     def _privacy_scope_key(self) -> str:
-        root = self._root_session()
-        return f"session:{root.id}"
+        # Users have no access to the sessions, not even to their own ones.
+        return f"session:{self.sudo()._root_session().id}"
 
     @api.model
     def _get_direct_response(
@@ -141,7 +141,7 @@ class AiSessionPrivacy(models.Model):
             response = super()._get_completions(
                 scrubbed_msgs,
                 str(scrubbed_instr),
-                tools=tools,
+                tools,
                 timeout=timeout,
                 **options,
             )
@@ -180,7 +180,7 @@ class AiSessionPrivacy(models.Model):
             scrubbed_payload["messages"] = scrubbed_msgs
             scrubbed_payload["instructions"] = str(scrubbed_instr)
 
-            root_agent = self._root_session().agent_id
+            root_agent = self.sudo()._root_session().agent_id
             cfg = resolve_custom_provider_config(self.env, agent=root_agent)
             if not cfg:
                 return super()._save_and_submit_request(

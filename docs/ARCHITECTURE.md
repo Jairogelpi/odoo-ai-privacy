@@ -59,7 +59,9 @@ already masked must not be masked again.
 - **The same grammar** neutralizes look-alikes in outbound text and reads tokens in replies,
   so that text cannot inject a token.
 - **The session key** is only known by the caller: the database stores its hash, and the
-  data encrypted with a key derived from it.
+  data encrypted with a key derived from it. The exception is the native AI of Odoo, whose
+  answers may reach another process: its keys are derived from the secret of the database,
+  the user and the conversation.
 - **The detector is self-hosted**, as it sees the original texts.
 - **Errors block.** Unknown fields, models without policy and a detector that does not
   answer stop the operation by default.
