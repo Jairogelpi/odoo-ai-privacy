@@ -170,6 +170,11 @@ NEXT_NAME_RE = re.compile(
 NAME_MAX_WORDS = 6
 # Words of the registered names looked for in texts.
 CANDIDATE_MAX_WORDS = 5
+FILE_EXTENSION_RE = re.compile(
+    r"\.(?:pdf|docx?|odt|xlsx?|ods|csv|pptx?|txt|xml|zip|eml|msg|png|jpe?g|webp|heic|tiff?)"
+    r"\W*\Z",
+    re.IGNORECASE,
+)
 WORD_RE = re.compile(r"\w[\w'’.&-]*")
 _TITLE = (
     r"(?:sr|sra|srta|señor|señora|señorita|senyor|senyora|don|doña|d|dña|dr|dra"
@@ -292,18 +297,20 @@ GENERIC_WORDS = frozenset(
     corporation customer das del des distribuciones empresa empresas espana
     european factory for foundation fundacion gmbh group grupo hermanos hijos
     hotel import export inc industrial industrias industries ingenieria
-    instituto international internacional inversiones las limited los ltd media
-    nacional online partner partners persona proveedor restaurante san santa
-    sea servicios services sistemas slu sociedad solutions soluciones spain
-    studio supplier systems tecnologia technologies test the tienda trading
-    transportes und van von with world
+    instituto internal international internacional interno inversiones las
+    limited los ltd media nacional online partner partners persona proveedor
+    restaurante san santa sea servicios services sistemas slu sociedad
+    solutions soluciones spain studio supplier systems tecnologia technologies
+    test the tienda trading transportes und user users usuario usuarios van von
+    with world
     """.split()
 )
 
 # Addresses are often called like the department that receives the letters.
 DEPARTMENT_WORDS = frozenset(
     """
-    administracion administration accounting accounts almacen atencion billing
+    administracion administration administrador administrator accounting accounts
+    almacen atencion billing
     calidad central comercial compras contabilidad contact contacto correo cobros
     delegacion delivery department departamento dept direccion dpto email entrega
     entregas envio envios facturacion factura facturas finance finanzas general
@@ -443,10 +450,24 @@ def _name_ranges(words, follows_title):
         yield first, len(words) - 1
 
 
+def _open_file_names(text):
+    """Write the names of files as words: "Offer_Jane-Doe.pdf" -> "Offer Jane Doe"."""
+
+    def opened(match):
+        extension = FILE_EXTENSION_RE.search(match[0])
+        if not extension:
+            return match[0]
+        return re.sub(r"[_.-]+", " ", match[0][: extension.start()])
+
+    return re.sub(r"\S+", opened, text)
+
+
 def name_candidates(text):
     """Return the folded sequences of words that could be the name of a record."""
     result = set()
-    for line in re.split(r"[\n;:!?()]+", fold(text)):
+    lines = re.split(r"[\n;:!?()]+", fold(text))
+    lines += [opened for line in lines if (opened := _open_file_names(line)) != line]
+    for line in lines:
         blocks = [WORD_RE.findall(block) for block in line.split(",")]
         for words in blocks:
             result.update(_windows(words))
@@ -463,7 +484,9 @@ def name_candidates(text):
 def single_name_candidates(text):
     """Return the folded capitalized words, which may be the whole name of a record."""
     words = {
-        fold(word.rstrip(".")) for word in WORD_RE.findall(text) if word[0].isupper()
+        fold(word.rstrip("."))
+        for word in WORD_RE.findall(f"{text}\n{_open_file_names(text)}")
+        if word[0].isupper()
     }
     return {word for word in words if len(word) >= 3 and word not in GENERIC_WORDS}
 

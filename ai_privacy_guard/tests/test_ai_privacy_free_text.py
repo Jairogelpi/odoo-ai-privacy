@@ -121,6 +121,33 @@ class TestAiPrivacyFreeText(TransactionCase):
         data = self.env["ai.privacy.session"]._read_session(key)
         self.assertNotIn("Unai", json.dumps(data, ensure_ascii=False))
 
+    def test_administrator_is_not_a_name(self):
+        """It is the name of the first user, and an ordinary word."""
+        self.Partner.create([{"name": "Administrator"}, {"name": "Administrador"}])
+        text = "Ask your administrator. Habla con el Administrador"
+        note = self.Partner.create({"name": "Zz", "comment": text})
+        self.assertEqual(self._outbound(note, "comment")[0], text)
+
+    def test_internal_is_not_a_name(self):
+        """A contact such as "Internal Tester" does not hide an ordinary word."""
+        self.Partner.create([{"name": "Internal Tester"}, {"name": "Interno Pruebas"}])
+        text = "Search the internal data. Es un documento interno"
+        note = self.Partner.create({"name": "Zz", "comment": text})
+        self.assertEqual(self._outbound(note, "comment")[0], text)
+
+    def test_name_in_the_name_of_a_file(self):
+        self.Partner.create({"name": "Talleres Norte"})
+        for name in (
+            "Oferta Talleres Norte.pdf",
+            "Oferta_Talleres_Norte.PDF",
+            "2026-talleres-norte.xlsx",
+        ):
+            with self.subTest(name=name):
+                note = self.Partner.create({"name": "Zz", "comment": f"mira {name}"})
+                outbound, _key = self._outbound(note, "comment")
+                self.assertNotIn("norte", outbound.lower())
+                self.assertNotIn("talleres", outbound.lower())
+
     def test_contact_with_a_single_name(self):
         self.Partner.create({"name": "Aitziber"})
         note = self.Partner.create({"name": "Zz", "comment": "habla con Aitziber hoy"})

@@ -4,6 +4,7 @@
 from psycopg2 import IntegrityError
 
 from odoo.exceptions import ValidationError
+from odoo.service.model import call_kw
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
 
@@ -187,3 +188,10 @@ class TestAiPrivacyPolicy(TransactionCase):
         # Idempotent second call creates nothing new
         res2 = self.Policy.action_load_recommended_policies()
         self.assertEqual(res2["params"]["type"], "info")
+
+    def test_load_recommended_policies_from_the_list_button(self):
+        # The web client always sends the selected ids first, even an empty list.
+        self.Policy.search([]).write({"active": False})
+        res = call_kw(self.Policy, "action_load_recommended_policies", [[]], {})
+        self.assertEqual(res["params"]["type"], "success")
+        self.assertTrue(self.Policy.search([("model", "=", "res.partner")]))

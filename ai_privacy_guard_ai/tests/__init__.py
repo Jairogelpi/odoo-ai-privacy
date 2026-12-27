@@ -3,3 +3,4 @@
 
 from . import test_free_text_bridge
 from . import test_odoo_ai_bridge
+from . import test_native_ai_flow

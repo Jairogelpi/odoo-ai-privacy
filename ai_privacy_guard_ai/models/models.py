@@ -11,8 +11,8 @@ from odoo.addons.ai_privacy_guard.models.ai_privacy_engine import FORBIDDEN_MODE
 from odoo.addons.ai_privacy_guard.tools.policy_resolver import PolicyResolver
 from odoo.addons.ai_privacy_guard.tools.sanitize_run import REDACTED
 
+from ..tools.message_scrubber import files_are_blocked
 from ..tools.turn_session import SanitizedStr, get_or_create_turn
-from .res_config_settings import PARAM_BLOCK_FILES
 
 _REL_TYPES = frozenset(
     {"many2one", "one2many", "many2many", "reference", "many2one_reference"}
@@ -91,6 +91,14 @@ class BaseModelPrivacy(models.AbstractModel):
 
     def _ai_read(self, fnames=None, files_parts=None, files_checksums=None):
         if self._ai_privacy_is_blocked_model():
+            if self in (self.env.user, self.env.user.partner_id):
+                # Odoo tells the AI who is asking. Without a policy, only the id is
+                # sent: refusing it would leave the chat out of order.
+                return (
+                    [{"id": self.id}],
+                    list(files_parts or ()),
+                    set(files_checksums or ()),
+                )
             raise AccessError(
                 self.env._(
                     "Records of model %s cannot be sent to an AI provider.",
@@ -108,10 +116,7 @@ class BaseModelPrivacy(models.AbstractModel):
             files_checksums=files_checksums,
         )
         new_parts = out_parts[start_parts:]
-        block_files = (
-            self.env["ir.config_parameter"].sudo().get_bool(PARAM_BLOCK_FILES, True)
-        )
-        if block_files:
+        if files_are_blocked(self.env):
             kept_parts = [
                 p for p in new_parts if isinstance(p, dict) and p.get("type") == "text"
             ]

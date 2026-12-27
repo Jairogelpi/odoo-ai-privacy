@@ -7,9 +7,11 @@ from . import ai_embedding
 from . import ai_privacy_audit
 from . import ai_privacy_engine
 from . import ai_privacy_llm_model
+from . import ai_privacy_session
 from . import ai_session
 from . import ai_tool
 from . import ir_actions_server
 from . import mail_thread
 from . import models
 from . import res_config_settings
+from . import res_partner

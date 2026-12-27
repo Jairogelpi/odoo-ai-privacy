@@ -19,7 +19,7 @@ content of the records and the questions of the users are not.
 | Text forges a token | Look-alikes are neutralized | — |
 | A prompt injection asks for other data | Only the sanitized record is sent; replies cannot call anything | The reply may be misleading |
 | A user restores what they cannot read | Access to the source is checked when restoring | — |
-| The database is stolen | Encrypted sessions, hashed keys, short life | The records themselves are in it |
+| The database is stolen | Encrypted sessions, hashed keys, short life | The records themselves are in it. The sessions of the native AI can also be decrypted while they last: their key is derived from the secret of the database |
 | The audit log leaks data | It stores names of fields and counts, not values | — |
 | The detector fails | Nothing is sent by default | An administrator can choose otherwise |
 | Hostile text exhausts the server | Bounded patterns, with tests of their time | Long texts are slow in the model |
