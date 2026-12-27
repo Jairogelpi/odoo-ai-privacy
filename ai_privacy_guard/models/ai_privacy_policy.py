@@ -136,7 +136,6 @@ class AiPrivacyPolicy(models.Model):
             cmds.append(Command.create(vals))
         return cmds
 
-    @api.model
     def action_load_recommended_policies(self):
         """Create recommended policies for installed models that lack one."""
         self.check_access("create")

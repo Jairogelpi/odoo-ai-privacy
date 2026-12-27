@@ -68,7 +68,12 @@
                         </group>
                     </group>
                     <group string="Masked Fields">
-                        <field name="fields_masked" nolabel="1"/>
+                        <field
+                            name="fields_masked"
+                            nolabel="1"
+                            colspan="2"
+                            class="text-break"
+                        />
                     </group>
                 </sheet>
             </form>
