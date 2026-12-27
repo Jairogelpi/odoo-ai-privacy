@@ -2,7 +2,7 @@
 
 Versions are those of `ai_privacy_guard`.
 
-## [20.0.1.7.0] - Unreleased
+## [20.0.1.7.0] - 2026-12-27
 
 ### Added
 
@@ -22,6 +22,12 @@ Versions are those of `ai_privacy_guard`.
   sent as if it had been issued.
 - `ai_privacy_guard_ai`: a conversation that outlived its session, or shared by two users,
   ended in an error.
+
+### Known limits
+
+- The changes of this version to `ai_privacy_guard_ai` have been tested with a stand-in of
+  the `ai` module, not with Odoo Enterprise: try them on a test database first.
+- The amounts that a user types in a question are sent as they are.
 
 ## [20.0.1.1.0] - 2026-12-02
 
