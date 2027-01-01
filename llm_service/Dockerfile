@@ -1,4 +1,4 @@
-FROM ollama/ollama:0.40.19
+FROM ollama/ollama:0.40.26
 ARG MODEL=qwen2.5:3b
 # Loading the model takes longer than any reasonable timeout: never unload it.
 ENV OLLAMA_MODELS=/models OLLAMA_KEEP_ALIVE=-1
